@@ -1,0 +1,127 @@
+const $=s=>document.querySelector(s),main=$('main'),icons={
+timer:'M9 2h6M12 2v3M18 7l2-2M12 13l3-4M21 13a9 9 0 1 1-18 0 9 9 0 1 1 18 0',
+book:'M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5Q16 3 12 6V21',
+chart:'M4 20v-6m7 6V4m7 16V9',help:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M9 9a3 3 0 1 1 4 3q-1 0-1 2m0 3h.01',
+cube:'M12 2 22 7v10l-10 5-10-5V7ZM2 7l10 5 10-5M12 12v10',
+bt:'M5 6l14 12-7 5V1l7 5L5 18',mix:'M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3q2 0 4-3M14 9q2-3 4-3h3l-3-3m3 3-3 3',
+copy:'M9 9h12v12H9ZM15 6V3H3v12h3',reset:'M3 10a9 9 0 1 1 1 7M3 4v6h6',focus:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+play:'M6 4v16l14-8Z',history:'M3 10a9 9 0 1 1 1 7M3 4v6h6M12 8v5l4 2',hand:'M7 12V6a1.5 1.5 0 0 1 3 0v5-8a1.5 1.5 0 0 1 3 0v8-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6h-1q-3 0-5-3l-4-6q0-3 4-1Z'}
+const ico=(id,z=19)=>`<svg width="${z}" height="${z}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" fill="${id=='play'?'currentColor':'none'}" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[id]}"/></svg>`
+$('#help').innerHTML=ico('help',23)
+let page=0,mode=3,scr=[],start=null,times=[],steps=[],records=[],chosen=[],worker,bt,ready=false,finished=false,last=0,kind='F2L',idx=0,dir=0,seq=[],base,pos=0,playing=false,delay,speed=1,logical,marks=[],review=null
+const names=['Cross','F2L','OLL','PLL'],tips=['觀察時先找出四條底色邊塊，再閉眼完成十字。練習時盡量減少停頓。','每秒只轉兩步，插入一組時眼睛先找下一組。連續練 5 次，盡量不停頓。','先看頂面形狀，再看側面黃貼紙。每天挑 3 個不熟的形狀，四個方向各認 5 次。','從兩個側面找同色條和頭燈，先預判最後的 U 層調整，再連做 5 次。'],tone=['#15bf97','#4c98f7','#f4b537','#a17bed']
+function toast(t){$('.toast')?.remove();let x=document.createElement('div');x.className='toast';x.textContent=t;document.body.append(x);setTimeout(()=>x.remove(),3300)}
+function rand(a){return a[Math.floor(Math.random()*a.length)]}
+function randomLine(){let scr=[];while(scr.length<20){let m=rand(moves);if(!scr.length||faces.indexOf(m[0])%3!=faces.indexOf(scr.at(-1)[0])%3)scr.push(m)}return scr}
+function bar(){return `<div class="card scr"><b>${ico('mix')} 打亂 ${cursor11+1}</b><code>${scr.join(' ')||'已復原'}</code><div class="scrNav"><button title="上一組打亂" onclick="jumpScr(-1)" ${cursor11<=0?'disabled':''}>‹</button><button onclick="editLine()">輸入</button><button title="下一組打亂" onclick="jumpScr(1)">›</button><button title="複製打亂" onclick="navigator.clipboard.writeText(scr.join(' ')).then(()=>toast('已複製'))">${ico('copy',17)}</button><button title="插入隨機打亂" onclick="jumpScr(0)">${ico('mix',17)}</button></div></div>`}
+function stage(label='3 × 3'){return `<div class="stage card"><div class="row"><span class="tag">${label}</span><div class="mid"><button class="icon" title="縮小" onclick="zoom(.87)">−</button><button class="icon" title="放大" onclick="zoom(1.15)">＋</button><button class="icon" title="重置視角" onclick="home()">${ico('focus')}</button><button class="bigger" onclick="enlarge()" aria-pressed="false">展開</button></div></div><canvas></canvas><div class="viewBar">${stageFooter()}<div class="extraControls"></div></div><div class="row bottom">${ico('hand',17)} ${page==0?'滑動轉層　·　':''}拖曳背景旋轉　·　雙指縮放</div></div>`}
+function tabs(a,n,fn,ic=[]){return '<div class="tabs">'+a.map((x,i)=>`<button class="${n==i?'on':''}" onclick="${fn}(${i})">${ic[i]?ico(ic[i]):''}${x}</button>`).join('')+'</div>'}
+function fresh(){if(start!=null&&!confirm('放棄本次計時？'))return;scramble();go(page)}
+function cleanup(){if(training){scr=training.previous;training=null;cancelAnimationFrame(trainingFrame)}resetGuide();chartWorker?.terminate();if(timerWide)leaveTimerScreen();stopGlide();stopAnalysis();document.body.classList.remove("stageOpen");leaveScan();stopMetro();resetPure();flush();clearTimeout(delay);playing=false;worker?.terminate();worker=null;start=null;syncWake();times=[];steps=[];finished=false;ready=false;review=null;marks=[]
+ let old=bt;bt=null;old?.disconnect?.()
+}
+function go(i){cleanup();page=i;$('nav').innerHTML=['計時器','公式庫','歷史成績','填色'].map((t,h)=>{let j=[0,2,3,6][h];return `<button class="${i==j?'on':''}" onclick="if(start==null||confirm('放棄本次計時？'))go(${j})">${ico(['timer','book','history','cube'][h])}${t}</button>`}).join('')
+ state=logical=apply(sol,scr);if(!i){if(mode===2)state=logical=sol;timer()};if(i==2)library();if(i==3)analysisPage();if(i==6)scanPage();mount()}
+function changeMode(i){if(start!=null&&!confirm('放棄本次計時？'))return;mode=i;go(0)}
+function timer(){if(mode===3)return purePage();
+main.innerHTML=bar()+`<div class="grid">${stage()}<div class="card">${modeTabs()}<select class="mt" aria-label="儲存組別" onchange="group=+this.value;localStorage.sessionNo=group;historyPanel()">${groupOptions(group)}</select>
+<div class="timer" id="clock">0<span>.00</span></div><div class="center"><small id="status">${['轉動第一步或按空白鍵開始','','請先復原魔方，黃頂綠前，連線後再打亂'][mode]}</small></div>
+<div class="splits">${names.map((x,i)=>`<div><small><i style="background:${tone[i]}"></i>${x}</small><b id="s${i}">–.––</b></div>`).join('')}</div>
+<div class="mid"><button class="primary grow" id="action" onclick="action()"></button><button class="icon" style="padding:16px" title="重試本題" onclick="go(0)">${ico('reset')}</button></div>
+<div class="center" style="margin-top:12px"><small id="hint">${['六色 CFOP · 完成後核對分段','',blueHelp()][mode]}</small></div></div></div>
+<div id="review"></div><div class="card mt" id="history"></div>
+<details class="card mt"><summary>轉動按鍵</summary><div class="wrap mt"><button onclick="updateScr(()=>pushScr([]))">復原</button>${moves.map(m=>`<button onclick="inputMove(&quot;${m}&quot;)">${m}</button>`).join('')}</div></details>`
+ updateAction();historyPanel()}
+function updateAction(){$('#action').innerHTML=finished?'下一組打亂':mode&&!ready?(bt?'重新校正':ico('bt')+'已復原，連接藍牙魔方'):start==null?ico('play')+'開始計時 <kbd>Space</kbd>':mode==1?'完成 '+names[times.length]:'放棄本次'}
+function stamp(t){let [a,b]=(t/1000).toFixed(2).split('.');$('#clock').innerHTML=a+'<span>.'+b+'</span>'}
+function tickTime(){if(start==null)return;stamp(performance.now()-start);requestAnimationFrame(tickTime)}
+function begin(){start=performance.now();syncWake();tickTime();updateAction();$('#status').textContent='進行中 · Cross'}
+function action(){
+ if(finished)return fresh()
+ if(syncLost||mode&&!ready)return bt?go(0):connect()
+ if(start==null){begin();return}
+ return go(0)
+
+}
+function check(s){let same=i=>s[i]==s[sol[i]*9+4],bottom=V[sol.find(f=>s[f*9+4]==3)],a=ids.filter(i=>dot(S[i].p,bottom)==1&&edge(i)).every(same),b=a&&ids.filter(i=>dot(S[i].p,bottom)>=0).every(same),c=b&&ids.filter(i=>dot(S[i].n,bottom)==-1).every(same);return [a,b,c,c&&ids.every(same)]}
+function inputMove(m,blue=false){if(training)return drillMove(m);solveTurn(m,blue)}
+function blueHelp(){return navigator.bluetooth?'打亂完成後才會開始記錄。若漏步請重新校正。':(/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1?'這個 iOS／iPadOS 瀏覽器':'目前環境')+'不支援 Web Bluetooth。請用支援藍牙的桌機 Chrome 或 Edge，或改用純計時。'}
+document.onkeydown=e=>{if(document.querySelector('dialog[open]')||guide.open||document.querySelector("#leaveClip[open]")||e.target.matches('input,select,textarea')||e.ctrlKey||e.metaKey||e.repeat)return
+ if(training&&e.key!=='Escape'){
+  if(e.code==='Space'&&quizMode==='實體計時'){e.preventDefault();if(training.elapsed==null)manualDrill()}
+  else if(quizMode==='虛擬'&&/^[urfdlb]$/i.test(e.key))drillMove(e.key.toUpperCase()+(e.shiftKey?"'":""))
+  return
+ }
+ if(e.key=='Escape'&&$('.bigStage')){enlarge();return}
+ if(!page&&mode===3)return;if(e.key=='Escape'){go(page==5?3:page);return}
+ if(page)return
+
+ if(e.code=='Space'){e.preventDefault();if(start==null||mode==1)action()}
+ let m=e.key.toUpperCase();if(m.length==1&&faces.includes(m))inputMove(m+(e.shiftKey?"'":""))}
+let motion=[],bluetoothLib
+async function connect(){
+ if(!navigator.bluetooth)return toast(blueHelp())
+ try{if(!bluetoothLib){$('#status').textContent='載入 cubing.js…';bluetoothLib=await import('./vendor/ble.js');if(page||mode!=2)return;$('#status').textContent='請再按一次連接，選取裝置';return}
+ let device=await bluetoothLib.connectSmartPuzzle();if(page||mode!=2||bt)return device.disconnect()
+ bt=device;bt.addAlgLeafListener(e=>{if(bt!==device)return;let m=e.latestAlgLeaf.toString();smartTurn(m)})
+ bt.addEventListener?.('disconnect',()=>{if(bt===device){go(0);toast('藍牙已中斷，請重新打亂')}})
+ resetGuide();ready=!scr.length;$('#status').textContent=guideText();updateAction()
+ }catch{toast('未連線，請確認支援的裝置與網路後重試');$('#status').textContent='尚未連線'}}
+const fmt=t=>t==null?'—':(t/1000).toFixed(2),dur=r=>r.times.map((t,i)=>t-(r.times[i-1]||0)),avg=a=>a.reduce((s,v)=>s+v,0)/a.length
+function ao(n,a){return a.length<n?null:avg(a.slice(0,n).map(r=>r.t).sort((a,b)=>a-b).slice(Math.ceil(n*.05),-Math.ceil(n*.05)))}
+function advice(r){let weights=dur(r).map((v,i)=>v/[.12,.5,.18,.2][i]),j=weights.indexOf(Math.max(...weights));return names[j]+' · '+tips[j]}
+function historyPanel(){
+ let a=records.filter(r=>r.mode===mode&&r.group===group)
+ $('#history').innerHTML='<h2>最近紀錄 · '+safeGroup(group)+'</h2>'+listRows(a.slice(0,5))
+}
+function stopPlay(){flush();clearTimeout(delay);playing=false;pos=0;state=base;if(page!=6){worker?.terminate();worker=null}}
+function player(){let el=$('#player');el.innerHTML=`<div class="stack"><small>示範公式　${pos} / ${seq.length} 步</small><div class="seq">${seq.map((m,i)=>i==pos?'<mark>'+m+'</mark>':m).join(' ')||'已完成'}</div><div class="wrap"><button onclick="seek(0)">重置</button><button onclick="seek(pos-1)">上一步</button><button class="on" onclick="toggle()">${playing?'暫停':'播放'}</button><button onclick="step()">下一步</button><select aria-label="播放速度" onchange="speed=+this.value">${[.25,.5,1,1.5,2,4].map(k=>`<option value="${k}" ${k==speed?'selected':''}>${k}×</option>`).join('')}</select></div></div>`;extraControls()}
+function seek(n){stopPlay();pos=Math.max(0,Math.min(n,seq.length));state=apply(base,seq.slice(0,pos));draw();player()}
+function toggle(){if(playing){playing=false;clearTimeout(delay);player();return}if(anim)return;if(pos==seq.length)seek(0);playing=true;player();step()}
+function step(){if(anim)return;clearTimeout(delay);if(pos>=seq.length){playing=false;player();return}turn(seq[pos],()=>{pos++;if(pos==seq.length)playing=false;player();if(playing)delay=setTimeout(step,220/speed)},330/speed)}
+const kinds=['F2L','OLL','PLL','COLL','ZBLL','EO'],lessons=[
+'找白色角貼紙，再看配對邊。先把兩塊帶到頂層，觀察能否用三步一起插槽。縮圖標出頂層的目標塊，圖下另列白色角貼紙與配對邊基準貼紙的位置（頂層或槽內、所在面）。',
+'先數頂面黃邊，再看黃角與側面的黃貼紙。目標是讓整面朝黃，側色留到 PLL。',
+'頂面已全黃。先找兩個同色角組成的頭燈，再看三連色條，判斷角與邊的交換。',
+'黃邊都朝上後，對照角塊側色。一次完成角塊方向與位置，最後只需處理頂層邊塊。',
+'黃邊朝上時，先辨識 COLL 角型，再比較邊塊側色，一次還原頂層。另 21 種全黃情況見 PLL。',
+'完成 F2L 後，只看頂層四個邊塊。把黃邊轉到圖示方向，再播放公式。四條黃邊都朝上時可跳過 EO，接著判斷 ZBLL 或 PLL。']
+function choose(k){kind=kinds[k];idx=dir=0;library();mount()}
+function orientation(i){dir=i;library();mount()}
+function selectCase(i){idx=i;library();mount();window.scrollTo(0,0)}
+function alg(i){return parse(DB[kind][i]).map(m=>yaw(m,dir))}
+function library(){
+ stopPlay();seq=parseFormula(catalog(idx)[prefs().selected]).map(m=>rotateAlg(m,dir));base=state=maskCase(reverse(alg(idx)));chosen=[]
+ main.innerHTML=`<div class="card" style="padding:8px;margin-bottom:16px">${tabs(kinds,kinds.indexOf(kind),'choose')}</div><div class="grid">${stage(kind+' · '+(idx+1))}<div class="card stack"><div class="row"><h2>${kind}${kind==='EO'?' · '+eoShapes[idx]:''}　${idx+1} / ${DB[kind].length}</h2><button onclick="selectCase(Math.floor(Math.random()*DB[kind].length))">${ico('mix')}隨機</button></div><small>${lessons[kinds.indexOf(kind)]}</small>${tabs(kind=='F2L'?['右前','左前','左後','右後']:['原向','y','y2',"y′"],dir,'orientation')}${caseNote()}${formulaTools()}<div id="player"></div></div></div>
+ ${practiceOptions()}<div class="card mt"><div class="row"><h2>${kind} 情境庫</h2><div class="mid"><input type="number" style="width:92px" placeholder="編號" min="1" max="${DB[kind].length}" id="num"><button onclick="jump()">前往</button></div></div><p>站內編號依生成順序排列。公式由基礎轉法組合而成，部分較長。切換方向會同步改變題型與公式。</p><div class="library"></div><button id="more" class="wide mt" onclick="more()">顯示更多</button></div>`
+ player();more(Math.max(48,idx+1))}
+function jump(){let n=+$('#num').value;if(Number.isInteger(n)&&n>0&&n<=DB[kind].length)selectCase(n-1);else toast('請輸入範圍內的編號')}
+function more(count=48){let box=$('.library'),n=box.children.length
+ for(let i=n;i<Math.min(n+count,DB[kind].length);i++){
+ let b=document.createElement('button');b.innerHTML='<canvas></canvas>'+kind+' '+(i+1)+(kind==='EO'?' · '+eoShapes[i]:'');b.onclick=()=>selectCase(i);if(i==idx)b.className='on';let shell=document.createElement('div');shell.className='caseShell';shell.append(b);shell.insertAdjacentHTML('beforeend',`<label><input type="checkbox" data-case="${i}" onchange="drillPick(${i},this.checked)" ${practiceSet.has(caseKey(i))?'checked':''}> 練習 ${prefs(caseKey(i)).stars.length?'★':''}</label>`);box.append(shell)
+ let a=reverse(alg(i)),s=apply(sol,a)
+ if(['OLL','COLL','EO'].includes(kind)){b.firstChild.replaceWith(topDiagram(maskCase(a)));continue}
+ paint(b.firstChild,maskCase(a,true),true)
+
+
+ if(kind=='F2L'){
+ let labels=[29,23].map(j=>{let t=apply(ids,a).indexOf(perm(V[0],dir,null)[j]);return (S[t].p[1]==1?'頂':'槽')+faces[S[t].f]})
+ b.insertAdjacentHTML('beforeend','<small>角'+labels[0]+' 邊'+labels[1]+'</small>')}
+ }$('#more').style.display=box.children.length==DB[kind].length?'none':'flex'}
+async function boot(){
+ main.textContent='正在開啟本機紀錄…'
+ try{await openVault()}catch(e){main.innerHTML='<section class="card">無法開啟本機資料，舊資料已保留。請檢查瀏覽器儲存權限或可用空間。<p>'+esc(e.message)+'</p><button onclick="location.reload()">重試</button></section>';return}
+ initQueue();syncWake(true);go(0)
+if(typeof location!='undefined'&&location.hash=='#scan')go(6)
+}
+if(typeof initQueue==='function')boot()
+else{
+ // A stale entry document can be served once during a rollout.
+ document.title='Twistlab · 魔方訓練室 V11'
+ $('#help').insertAdjacentHTML('beforebegin','<button id="theme"></button>')
+ $('#guide').insertAdjacentHTML('beforeend','<p id="lockNote"></p>')
+ const extension=document.createElement('script')
+ extension.onload=boot
+ extension.src='./ux.js'
+ document.head.append(extension)
+}
