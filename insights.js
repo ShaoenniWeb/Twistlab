@@ -94,6 +94,7 @@ function updateReport(){
  if(!a.includes(selectedSolve))selectedSolve=a[0]
  let idx=a.indexOf(selectedSolve),r=selectedSolve
  root.innerHTML=`<div class="row reportPicker"><button onclick="viewSolve(${records.indexOf(a[idx+1])})" ${idx>=a.length-1?'disabled':''}>較舊一筆</button><button onclick="viewSolve(${records.indexOf(a[0])})">${idx?'回最新':'最新紀錄'}</button><button onclick="viewSolve(${records.indexOf(a[idx-1])})" ${!idx?'disabled':''}>較新一筆</button></div>`+editPanel(r)+(r.mode===3?pureDetail(r):(!r.times?unknownDetail(r):solveDetails(r))+retryButton(r))
+ root.insertAdjacentHTML('beforeend',spinSummary(r)+goalReport([r],true))
  if(r.mode===3||!r.times||!r.steps.length)return
  let normalized=normalizeForAudit(r);if(!normalized){$('#crossDiff').textContent='含中層轉動，略過最短解比較';return}
  let w=analysisWorker=new Worker('audit.js')

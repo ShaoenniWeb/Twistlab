@@ -1,5 +1,5 @@
 const faceLabels=['頂','右','前','底','左','後'],topColors=[5,0,0,2,0,0],scanOrder=[2,1,5,4,0,3]
-let tiles=JSON.parse(localStorage.twistDraft||'null')||emptyTiles(),selectedFace=2,ink=0,scanUndo=[]
+let tiles=JSON.parse(prefs12.twistDraft||'null')||emptyTiles(),selectedFace=2,ink=0,scanUndo=[]
 function emptyTiles(){return sol.map((f,i)=>i%9==4?f:6)}
 let scanScr=[],routeWorkers=[]
 function leaveScan(){scanUndo=[];routeWorkers.forEach(w=>w.terminate());routeWorkers=[]}
@@ -10,7 +10,7 @@ function scanPage(){
  <div class="tileEditor"><div id="nine"></div><div id="paints"></div></div>
  <div class="wrap"><button onclick="replaceFace(Array(9).fill(selectedFace))">填滿中心色</button><button onclick="replaceFace(Array(9).fill(6))">清空單面</button><button id="undoPaint" onclick="undoPaint()">上一步</button><button class="on grow" onclick="faceTo(scanOrder[(scanOrder.indexOf(selectedFace)+1)%6])">下一面</button></div>
  <small id="paintStatus"></small><button id="buildScan" class="primary" onclick="buildScan()">驗證並分析</button></div>
- <div class="card"><h2>六面展開圖</h2><p>黃頂、綠前、橘右。填頂面時讓藍色中心在上方，填底面時讓綠色中心在上方。其餘四面都讓黃色中心在上方。轉動整顆魔方換面，期間不要轉層。</p><div id="net"></div></div></div>`
+ <div class="card"><h2>六面展開圖</h2><p>白頂、綠前、紅右。填頂面時讓藍色中心在上方，填底面時讓綠色中心在上方。其餘四面都讓白色中心在上方。轉動整顆魔方換面，期間不要轉層。</p><div id="net"></div></div></div>`
  paintUI()
 }
 function loadPattern(){replaceTiles(apply(sol,scr))}
@@ -25,7 +25,7 @@ function rotateTiles(){replaceFace([6,3,0,7,4,1,8,5,2].map(j=>tiles[selectedFace
 function paintTile(j){let a=tiles.slice();a[selectedFace*9+j]=ink;replaceTiles(a)}
 function paintUI(){
  worker?.terminate();worker=null
- try{localStorage.twistDraft=JSON.stringify(tiles)}catch{}
+ try{prefs12.twistDraft=JSON.stringify(tiles)}catch{}
  let f=selectedFace,area=i=>tiles.slice(i*9,i*9+9)
  $('#undoPaint').disabled=!scanUndo.length
  $('#faceTabs').innerHTML=scanOrder.map(i=>`<button class="${i==f?'on':''}" onclick="faceTo(${i})"><i class="sw" style="background:${colors[i]}"></i>${faceLabels[i]}${area(i).includes(6)?'':' ✓'}</button>`).join('')
@@ -49,14 +49,14 @@ function buildScan(){
  scanScr=data.scr
  if(scr.length<scanScr.length&&apply(sol,scr).every((v,i)=>v===tiles[i]))scanScr=scr.slice()
  w.terminate();worker=null
- try{localStorage.twistFree=JSON.stringify(scanScr)}catch{}
+ try{prefs12.twistFree=JSON.stringify(scanScr)}catch{}
  scanResult()
  }
  w.postMessage(tiles)
 }
 function scanResult(){
  base=state=apply(sol,scanScr);seq=reverse(scanScr);pos=0
- main.innerHTML=`<div class="grid">${stage('3 × 3')}<div class="card stack"><div class="row"><h2>填色分析</h2><button onclick="go(6)">修改填色</button></div><small>已驗證六面 · 黃頂綠前。以下打亂可重現填色狀態。</small><code>${scanScr.join(' ')||'已復原'}</code><div class="wrap"><button class="on" onclick="pushScr(scanScr);mode=3;go(0)">純計時</button><button onclick="pushScr(scanScr);mode=0;go(0)">虛擬計時</button></div><h3>完整還原示範</h3><div id="player"></div></div></div><div class="card mt"><h2>白底示範 · XCross → F2L → ZBLL</h2><div id="demoLine">正在比較四個起手槽與配對順序…</div></div><div class="card mt"><h2>快速解</h2><div id="fastLine"></div></div>`
+ main.innerHTML=`<div class="grid">${stage('3 × 3')}<div class="card stack"><div class="row"><h2>填色分析</h2><button onclick="go(6)">修改填色</button></div><small>已驗證六面 · 白頂綠前。以下打亂可重現填色狀態。</small><code>${scanScr.join(' ')||'已復原'}</code><div class="wrap">${bt?'<button class="on" onclick="pushScr(scanScr);go(0)">藍牙計時</button>':'<button class="on" onclick="pushScr(scanScr);mode=3;go(0)">純計時</button><button onclick="pushScr(scanScr);mode=0;go(0)">虛擬計時</button>'}</div><h3>完整還原示範</h3><div id="player"></div></div></div><div class="card mt"><h2>黃底示範 · XCross → F2L → ZBLL</h2><div id="demoLine">正在比較四個起手槽與配對順序…</div></div><div class="card mt"><h2>快速解</h2><div id="fastLine"></div></div>`
  player();mount();window.scrollTo(0,0)
  let best=seq,demo,quick
  function row(target,label,a,prior=[]){
@@ -88,10 +88,10 @@ function scanResult(){
     const el=$('#demoLine')
     if(!ok){el.textContent='找不到完整的分段路線，請使用快速解。';return}
     demo=data
-    el.innerHTML='<p>比較 '+demo.count+' 條配對路線。點選各段可從該段起點練習。'+(demo.segments.length>3?'這組 F2L 結束時黃邊尚未全部朝上，先做 EO 再接頂層公式。':'')+'</p>'
+    el.innerHTML='<p>比較 '+demo.count+' 條配對路線。點選各段可從該段起點練習。'+(demo.segments.length>3?'這組 F2L 結束時白邊尚未全部朝上，先做 EO 再接頂層公式。':'')+'</p>'
     let prior=[]
     for(let r of demo.segments){row(el,r.label,r.a,prior);prior=prior.concat(r.a)}
-    let b=document.createElement('button');b.className='primary mt';b.textContent='連續播放 · '+demo.a.length+' 步';b.onclick=()=>useRoute(demo.a,'白底完整示範');el.append(b)
+    let b=document.createElement('button');b.className='primary mt';b.textContent='連續播放 · '+demo.a.length+' 步';b.onclick=()=>useRoute(demo.a,'黃底完整示範');el.append(b)
    }
    fast()
   }

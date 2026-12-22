@@ -55,7 +55,7 @@ onmessage=({data:{scr,cross}})=>{
  let init=apply(ids,scr.concat(cross)),p=planF2L(init)
  if(!p.s)throw Error()
  let s=p.s.map(i=>sol[i]),eo=topEdges.every(i=>!s[i]),oll=llCase(s,'OLL'),pll=llCase(oll.s,'PLL')
- let stages=[{label:'白底十字',a:cross},...p.stages,oll,pll],extra=[]
+ let stages=[{label:'黃底十字',a:cross},...p.stages,oll,pll],extra=[]
  if(eo&&oll.a.length){
   let coll=llCase(s,'COLL'),zb=llCase(s,'ZBLL')
   if(coll)extra.push(coll)

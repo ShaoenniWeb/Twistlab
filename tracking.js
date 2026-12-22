@@ -1,6 +1,6 @@
 // A joined pair must be a rigid rotation of the solved corner and edge.
-const whiteTargets=[28,32,34,30],whiteNames=['白綠','白橘','白藍','白紅']
-const slotNames=['右前','左前','左後','右後'],pairNames=['綠橘','紅綠','藍紅','橘藍']
+const whiteTargets=[28,32,34,30],whiteNames=['黃綠','黃紅','黃藍','黃橘']
+const slotNames=['右前','左前','左後','右後'],pairNames=['綠紅','橘綠','藍橘','紅藍']
 const rotations=[ids],axes=[perm(V[0],1,null),perm(V[1],1,null)]
 for(const p of rotations)for(const a of axes){
  const z=p.map(i=>a[i]);if(!rotations.some(x=>x[4]==z[4]&&x[13]==z[13]))rotations.push(z)

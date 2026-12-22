@@ -7,8 +7,8 @@ function analysisPage(){
  <select aria-label="組別" onchange="historyGroup=+this.value;analysisPage()"><option value="0">所有組別</option>${groupOptions(historyGroup)}</select>
  <select aria-label="底色" onchange="filterColor=+this.value;analysisPage()"><option value="-1">所有底色</option>${V.map((_,i)=>`<option value="${i}" ${filterColor===i?'selected':''}>${paintNames[i]}底</option>`).join('')}</select>
  <select aria-label="筆數" onchange="limitRows=+this.value;analysisPage()">${[0,12,50,100,500,1000].map(n=>`<option value="${n}" ${limitRows===n?'selected':''}>${n?'最近 '+n+' 次':'全部筆數'}</option>`).join('')}</select>
- </div><details><summary>日期範圍與組別管理</summary><div class="wrap mt"><input type="date" aria-label="起日" value="${fromDay}" onchange="fromDay=this.value;refreshList()">至<input type="date" aria-label="迄日" value="${toDay}" onchange="toDay=this.value;refreshList()"><button onclick="fromDay=toDay='';limitRows=historyGroup=0;filterColor=historyFilter=-1;analysisPage()">清除篩選</button></div><div class="wrap mt"><select aria-label="管理組別" onchange="group=+this.value;localStorage.sessionNo=group">${groupOptions(group)}</select><button onclick="nameGroup(true)">新增</button><button onclick="nameGroup(false)">改名</button><button onclick="deleteGroup()">刪除組別</button></div></details>
- <details id="metrics" ontoggle="if(this.open)stats()"><summary>成績統計與圖表</summary><div id="graphs"></div></details>
+ </div><details><summary>日期範圍與組別管理</summary><div class="wrap mt"><input type="date" aria-label="起日" value="${fromDay}" onchange="fromDay=this.value;refreshList()">至<input type="date" aria-label="迄日" value="${toDay}" onchange="toDay=this.value;refreshList()"><button onclick="fromDay=toDay='';limitRows=historyGroup=0;filterColor=historyFilter=-1;analysisPage()">清除篩選</button></div><div class="wrap mt"><select aria-label="管理組別" onchange="group=+this.value;prefs12.sessionNo=group">${groupOptions(group)}</select><button onclick="nameGroup(true)">新增</button><button onclick="nameGroup(false)">改名</button><button onclick="deleteGroup()">刪除組別</button></div></details>
+ <section id="goals"></section><details id="metrics" ontoggle="if(this.open)stats()"><summary>成績統計與圖表</summary><div id="graphs"></div></details>
  <div class="wrap"><strong id="amount"></strong><button onclick="toggleAll()">全選／取消</button><button id="bulk" onclick="manage()">管理</button></div>
  <div id="results"></div></section>`
  refreshList();window.scrollTo(0,0)
@@ -16,7 +16,7 @@ function analysisPage(){
 function refreshList(){
  let a=fromDay?+new Date(fromDay+'T00:00:00'):0,b=toDay?+new Date(toDay+'T23:59:59.999'):Infinity
  shown=records.filter(r=>r.date>=a&&r.date<=b&&(historyFilter<0||r.mode===historyFilter)&&(!historyGroup||r.group===historyGroup)&&(filterColor<0||r.color===filterColor)).slice(0,limitRows||undefined)
- picked.clear();renderList();if($('#metrics').open)stats()
+ $('#goals').innerHTML=goalReport(shown);picked.clear();renderList();if($('#metrics').open)stats()
 }
 function renderList(){
  $('#amount').textContent=shown.length+' 筆'
@@ -45,26 +45,35 @@ function applyBatch(dest,deleting,d){
  const next={...groups},selected=new Set(picked),all=records.filter(r=>selected.has(r.id))
  if(deleting)delete next[group]
  change(s=>{
-  for(let r of all)if(dest)writeRow(s,{...r,group:dest});else{s('solves').delete(r.id);s('replays').delete(r.id)}
+  for(let r of all)if(dest)writeRow(s,{...r,group:dest});else{s('solves').delete(r.id);s('replays').delete(r.id);s('poses').delete(r.id)}
   s('meta').put(next,'groups')
  },()=>{
   if(dest)all.forEach(r=>r.group=dest);else records=records.filter(r=>!selected.has(r.id))
-  groups=next;if(deleting){group=dest||+Object.keys(groups)[0];localStorage.sessionNo=group}
+  groups=next;if(deleting){group=dest||+Object.keys(groups)[0];prefs12.sessionNo=group}
   d.close();historyGroup=0;analysisPage()
  })
 }
 function removeOne(i){
  let r=records[i]
  if(!confirm('刪除這筆成績及重播？'))return
- change(s=>{s('solves').delete(r.id);s('replays').delete(r.id)},()=>{
+ change(s=>{s('solves').delete(r.id);s('replays').delete(r.id);s('poses').delete(r.id)},()=>{
   records.splice(i,1);analysisPage()
   let btn=document.createElement('button');btn.className='toast';btn.textContent='已刪除 · 復原'
   btn.onclick=()=>{btn.remove();change(s=>writeRow(s,r),()=>{records.push(r);records.sort((a,b)=>b.date-a.date);if(page===3)analysisPage()})}
   document.body.append(btn);setTimeout(()=>btn.remove(),10000)
  })
 }
+async function togglePoseBackup(){
+ const r=selectedSolve
+ if(!r.hidePose&&!confirm('移除此筆雲端姿態？保留本機姿態、成績與步驟。'))return
+ try{
+  if(!r.gyro&&r.cloudGyro)await fetchPose(r)
+  await updateOne(r,{hidePose:!r.hidePose},()=>{if(selectedSolve===r)updateReport()})
+  syncNow(true)
+ }catch{toast('請連網下載本機副本後再試')}
+}
 function editPanel(r){
- return `<div class="editPane stack"><div class="wrap"><b>${resultText(r)} s</b>${['','+2','DNF'].map(p=>`<button class="${(r.penalty||'')===p?'on':''}" onclick="editSolve({penalty:'${p}'})">${p||'OK'}</button>`).join('')}<button onclick="picked=new Set([selectedSolve.id]);manage()">搬移</button><button onclick="sharePNG(selectedSolve)">分享圖卡</button></div>
+ return `<div class="editPane stack"><div class="wrap"><b>${resultText(r)} s</b>${['','+2','DNF'].map(p=>`<button class="${(r.penalty||'')===p?'on':''}" onclick="editSolve({penalty:'${p}'})">${p||'OK'}</button>`).join('')}<button onclick="picked=new Set([selectedSolve.id]);manage()">搬移</button><button onclick="sharePNG(selectedSolve)">分享圖卡</button><button onclick="editSolve({favorite:!selectedSolve.favorite})">${r.favorite?'★ 已收藏':'☆ 收藏'}</button>${accountId&&(r.hasGyro||r.cloudGyro)?'<button onclick="togglePoseBackup()">'+(r.hidePose?'恢復姿態同步':'移除雲端姿態')+'</button>':''}</div>
  <div class="wrap"><input id="memo" class="grow" maxlength="2000" placeholder="加入備註" value="${esc(r.note)}"><button onclick="editSolve({})">儲存備註</button></div>
  ${r.mode!==3&&r.verified?`<label>Cross 底色 <select onchange="recolor(this.value)"><option value="">自動判斷</option>${V.map((_,i)=>`<option value="${i}" ${r.confidence==='manual'&&r.color===i?'selected':''}>${paintNames[i]}</option>`).join('')}</select>　${r.color==null?'底色不明':paintNames[r.color]+'底 · '+({high:'高信心',medium:'推測',manual:'手動指定'})[r.confidence]}</label>`:''}</div>`
 }

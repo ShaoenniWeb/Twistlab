@@ -1,6 +1,6 @@
-let runOrigin, four=localStorage.pad==='4', inspect=localStorage.ins==='1',digits=Number(localStorage.dec)||2,
-group=Number(localStorage.sessionNo)||1, held=new Map(), armedAt=null, inspAt=null, tickId, blocked=false, warned=0, lastResult=null, historyFilter=-1
-const modeTabs=()=>tabs(['純計時','虛擬魔方','藍牙'],[3,0,2].indexOf(mode),'switchTimer',['timer','cube','bt'])
+let runOrigin, four=prefs12.pad==='4', inspect=prefs12.ins==='1',digits=Number(prefs12.dec)||2,
+group=Number(prefs12.sessionNo)||1, held=new Map(), armedAt=null, inspAt=null, tickId, blocked=false, warned=0, lastResult=null, historyFilter=-1
+const modeTabs=()=>bt?'<h2>藍牙計時</h2>':tabs(['純計時','虛擬魔方'],[3,0].indexOf(mode),'switchTimer',['timer','cube'])
 function switchTimer(i){changeMode([3,0,2][i])}
 function resetPure(){
  editingPads=false; cancelAnimationFrame(tickId);held.clear();armedAt=inspAt=null;blocked=false;warned=0;lastResult=null
@@ -25,8 +25,8 @@ function purePage(){reloadPads();
  ${modeTabs()}
  <div class="settings wrap">
  <button class="${four?'':'on'}" onclick="setPad(false)">單鍵</button><button class="${four?'on':''}" onclick="setPad(true)">4-Pad</button>
- <label><input type="checkbox" ${inspect?'checked':''} onchange="inspect=this.checked;localStorage.ins=+inspect;go(0)"> 15 秒觀察</label>
- <select aria-label="小數位數" onchange="digits=+this.value;localStorage.dec=digits;go(0)">${opts(['百分秒','毫秒'],digits-2).replace('value="0"','value="2"').replace('value="1"','value="3"')}</select>
+ <label><input type="checkbox" ${inspect?'checked':''} onchange="inspect=this.checked;prefs12.ins=+inspect;go(0)"> 15 秒觀察</label>
+ <select aria-label="小數位數" onchange="digits=+this.value;prefs12.dec=digits;go(0)">${opts(['百分秒','毫秒'],digits-2).replace('value="0"','value="2"').replace('value="1"','value="3"')}</select>
  <select aria-label="練習組別" onchange="chooseGroup(+this.value)">${groupOptions(group)}</select><button onclick="nameGroup(true)">＋ 新增組別</button><button onclick="nameGroup(false)">改名</button><button onclick="deleteGroup()">刪除組別</button>
  </div>
  <div class="fullTools"><button id="fullToggle" aria-pressed="false" onclick="toggleTimerScreen()">⛶ 全螢幕</button><button id="abortFull" onclick="abortFullRun()">重設</button></div>
@@ -48,7 +48,7 @@ function purePage(){reloadPads();
  }
  recentPure();renderPure()
 }
-function setPad(f){four=f;localStorage.pad=f?4:1;go(0)}
+function setPad(f){four=f;prefs12.pad=f?4:1;go(0)}
 const activePure=()=>!page&&mode===3&&!!$('#dial')
 function startInspection(){
  if(inspAt!=null||start!=null||held.size)return
@@ -174,10 +174,10 @@ function topDiagram(s){
  let g=c.getContext('2d')
  function box(x,y,w,h,r,col){g.fillStyle=col;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
  box(33,33,254,254,25,'#383e41')
- for(let i=0;i<9;i++)box(36+84*(i%3),36+84*Math.floor(i/3),80,80,19,s[i]===0?'#ffea98':colors[s[i]])
+ for(let i=0;i<9;i++)box(36+84*(i%3),36+84*Math.floor(i/3),80,80,19,s[i]===0?'#fcfdff':colors[s[i]])
  ;[[47,46,45],[11,10,9],[18,19,20],[36,37,38]].forEach((side,d)=>side.forEach((k,i)=>{
   let t=37+84*i
-  box([t,293,t,5][d],[5,t,293,t][d],d%2?22:78,d%2?78:22,10,s[k]===0?'#ffea98':colors[s[k]])
+  box([t,293,t,5][d],[5,t,293,t][d],d%2?22:78,d%2?78:22,10,s[k]===0?'#fcfdff':colors[s[k]])
  }))
  c.setAttribute('aria-label',kind+' 頂面與四側辨識圖')
  return c
@@ -185,7 +185,7 @@ function topDiagram(s){
 function caseNote(){
  if(kind==='F2L')return '<small>淺灰表示不影響配對的貼紙。</small>'
  if(!['OLL','COLL','EO'].includes(kind))return ''
- return '<div class="caseNote">'+'<img alt="頂面辨識圖" src="'+topDiagram(base).toDataURL()+'">'+'<small>'+(kind==='EO'?(idx===2?'四條黃邊都在側面。第一段完成後轉 U2，再做 L 形公式。':'兩條黃邊'+(idx?'相鄰':'相對')+'，分別在'+[1,3,5,7].map((j,i)=>base[j]===0?'後左右前'[i]:'').filter(Boolean).join('、')+'。')+' 淺灰角塊不影響辨識。':kind==='OLL'?'黃色標示頂色。淡藍、淡紫區分角塊的兩種扭轉方向，深灰代表任意非黃色。':'角塊保留配色，深灰表示邊塊側色不限。')+'</small></div>'
+ return '<div class="caseNote">'+'<img alt="頂面辨識圖" src="'+topDiagram(base).toDataURL()+'">'+'<small>'+(kind==='EO'?(idx===2?'四條白邊都在側面。第一段完成後轉 U2，再做 L 形公式。':'兩條白邊'+(idx?'相鄰':'相對')+'，分別在'+[1,3,5,7].map((j,i)=>base[j]===0?'後左右前'[i]:'').filter(Boolean).join('、')+'。')+' 淺灰角塊不影響辨識。':kind==='OLL'?'白色標示頂色。淡藍、淡紫區分角塊的兩種扭轉方向，深灰代表任意非白色。':'角塊保留配色，深灰表示邊塊側色不限。')+'</small></div>'
 }
 
 
@@ -195,7 +195,7 @@ function groupOptions(id){
  return Object.keys(groups).map(k=>`<option value="${k}" ${+k===id?'selected':''}>${safeGroup(k)}</option>`).join('')
 }
 function chooseGroup(id){
- group=id;localStorage.sessionNo=id;historyGroup=0;page===3?analysisPage():go(0)
+ group=id;prefs12.sessionNo=id;historyGroup=0;page===3?analysisPage():go(0)
 }
 function nameGroup(add){
  const box=document.createElement('dialog')
@@ -217,7 +217,7 @@ function nameGroup(add){
 }
 const originalPads=()=>({padPositions:[[1,8],[26,54],[51,54],[76,8]],keys:['KeyA','KeyF','KeyJ','KeyL']})
 let padKey=()=>innerWidth>innerHeight?'twistPadsWide':'twistPadsTall'
-const readPads=()=>JSON.parse(localStorage[padKey()]||localStorage.twistPads||'null')||originalPads()
+const readPads=()=>JSON.parse(prefs12[padKey()]||prefs12.twistPads||'null')||originalPads()
 let {padPositions,keys,sizes=[100,100,100,100]}=readPads(),editingPads=false
 function reloadPads(){
  if(editingPads||held.size)return
@@ -261,7 +261,7 @@ function editPads(){
  $('#defaults').onclick=()=>{let d=originalPads();pts=d.padPositions;codes=d.keys;z=[100,100,100,100];show()}
  $('#applyPads').onclick=()=>{
   if(padClash(pts,z)||new Set(codes).size!==4)return
-  padPositions=pts;keys=codes;sizes=z;localStorage[layout]=JSON.stringify({padPositions,keys,sizes});go(0);toast('已儲存四區配置')
+  padPositions=pts;keys=codes;sizes=z;prefs12[layout]=JSON.stringify({padPositions,keys,sizes});go(0);toast('已儲存四區配置')
  }
  show()
 }

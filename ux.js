@@ -1,11 +1,11 @@
 let queue11=[],cursor11=-1
 function saveQueue(){
  scr=queue11[cursor11].slice()
- try{sessionStorage.twistQueue=JSON.stringify([cursor11,queue11])}catch{}
+ try{sessionStorage['queue12'+accountId]=JSON.stringify([cursor11,queue11])}catch{}
 }
 function initQueue(){
  try{
-  const [i,q]=JSON.parse(sessionStorage.twistQueue)
+  const [i,q]=JSON.parse(sessionStorage['queue12'+accountId])
   if(Number.isInteger(i)&&Array.isArray(q)&&q[i]&&q.every(a=>Array.isArray(a)&&a.every(m=>moves.includes(m)))){
    queue11=q;cursor11=i;saveQueue();return
   }
@@ -81,7 +81,7 @@ function theme11(black){
  b.textContent=black?'☀ 白色':'☾ 黑色'
  b.title='切換為'+(black?'白色':'黑色')+'主題'
  document.querySelector('meta[name=theme-color]').content=black?'#090b0c':'#ffffff'
- try{localStorage.twistTheme=black?'black':'white'}catch{}
+ try{prefs12.twistTheme=black?'black':'white'}catch{}
 }
-theme11(localStorage.twistTheme==='black')
+theme11(prefs12.twistTheme==='black')
 document.querySelector('#theme').onclick=()=>theme11(!document.documentElement.classList.contains('black'))

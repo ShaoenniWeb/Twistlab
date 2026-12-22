@@ -1,4 +1,4 @@
-const colors=['#ffda32','#ff852b','#11d397','#fcfdff','#ff424b','#318bff','#c7d3d9','#a8bde0','#cfa8de','#505557']
+const colors=['#fcfdff','#ff424b','#11d397','#ffda32','#ff852b','#318bff','#c7d3d9','#a8bde0','#cfa8de','#505557']
 let angle=-.61,pitch=.51,scale=1,hit=[],state=sol,anim=null,canvas,observer,queue=[],frame
 let basis,viewFrame=0,orbitOnly=false
 function resetBasis(){basis=V.slice(0,3).map(v=>rot(rot(v,V[0],angle),V[1],pitch))}
@@ -55,7 +55,7 @@ function enlarge(){
  requestDraw()
 }
 function stageFooter(){
- if(page==0)return '<button id="orbitToggle" onclick="changeOrbit()" title="切換轉層或只轉視角">滑動轉層</button>'
+ if(page==0&&mode===0)return '<button id="orbitToggle" onclick="changeOrbit()" title="切換轉層或只轉視角">滑動轉層</button>'
  if(page==5)return '<button class="expandedOnly" onclick="repSeek(repIndex-1)">上一步</button><button class="expandedOnly" onclick="repToggle()">播放／暫停</button><button class="expandedOnly" onclick="repSeek(repIndex+1)">下一步</button>'
  return ''
 }
@@ -96,7 +96,11 @@ function paint(c,s,mini=false){
  hit.push({i,border})}
  })
 }
-function draw(){if(canvas?.isConnected)paint(canvas,state)}
+function draw(){
+ if(!canvas?.isConnected)return
+ let original=basis
+ try{if(typeof liveBasis==='function')basis=liveBasis(original);paint(canvas,state)}finally{basis=original}
+}
 function flush(){cancelAnimationFrame(frame);anim=null;queue=[]}
 function turn(m,after,ms=150){queue.push([m,after,ms]);if(!anim)next()}
 function next(){if(!queue.length)return

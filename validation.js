@@ -1,4 +1,4 @@
-const paintNames=['黃','橘','綠','白','紅','藍','空白']
+const paintNames=['白','紅','綠','黃','橘','藍','空白']
 function parityOf(p){return p.reduce((n,x,i)=>n+p.slice(i+1).filter(y=>y<x).length,0)%2}
 function validateColors(s){
  let left=s.filter(v=>v==6).length

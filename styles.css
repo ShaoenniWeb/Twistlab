@@ -262,3 +262,55 @@ main.timerWide .scrNav button:nth-child(-n+3){display:flex;height:30px}
 .black #nine button{color:#10232b}
 .black #pads button.held{color:#10282a}
 .black #pads kbd{color:inherit}
+
+/* Twistlab 12 */
+.tools12,.gyro,.targetBars,.drillGrid{display:flex;align-items:center;gap:8px}
+.tools12{margin-left:auto}
+.tools12 button{font-size:14px;white-space:nowrap;padding:9px 10px}
+#bleBadge{color:var(--green)}
+#bleBadge.linked,.stageLetter{color:#05392c;background:#6ee8c2}
+header nav{gap:2px}
+header nav button{padding:9px 12px}
+.gyro{margin:14px 0}
+.gyro button,.goalBox button{font-size:14px;padding:7px 11px}
+.drillGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin-top:16px;align-items:stretch}
+.drillGrid p,.drillGrid h2,.goalBox h3{margin:0}
+.drillGrid small{margin-top:auto}
+.stageLetter{display:inline-flex;width:39px;height:39px;align-items:center;justify-content:center;border-radius:12px;font:700 23px Arial;margin-right:6px}
+.goalBox{padding:18px;border-radius:16px;background:#eef7f5;margin:12px 0}
+.goalBox form input{width:105px;padding:6px 9px}
+.goalBox .wrap+.wrap,.goalBox ul{margin:10px 0}
+.goalBox ul{padding-left:22px}
+.goalBox li{margin:6px 0}
+.targetBars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.targetBars div{display:grid;gap:4px;background:white;border-radius:12px;padding:13px}
+.targetBars b{font:700 22px Arial}
+.targetBars progress{width:100%;height:9px;accent-color:#00a77e}
+.targetBars .over{accent-color:#ea9544}
+.black .goalBox{background:#122826}
+.black .targetBars div{background:#1c3533}
+#myAccount input,#myAccount select{width:100%}
+#myAccount,#drillHint{overflow-wrap:anywhere}
+#myAccount{clear:both}
+#drillHint code{font-weight:600}
+@media(max-width:1120px){
+ header>div{flex-wrap:wrap;height:auto;padding:10px 0;gap:7px}
+ header nav{order:3;width:100%}
+ header nav button{flex:1;padding:9px 2px}
+}
+@media(max-width:600px){
+ header strong{font-size:21px}
+ header strong svg{width:26px;height:30px;margin-right:5px}
+ .tools12{gap:4px}
+ .tools12 button,.tools12 #help,.tools12 #theme{padding:7px 5px;font-size:12px}
+ .tools12 svg{width:18px;height:18px}
+ header nav button{font-size:13px}
+ header nav svg{display:none}
+ .goalBox{padding:13px}
+ .targetBars{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .targetBars b{font-size:19px}
+ .goalBox form{gap:5px}
+ .goalBox form input{width:77px}
+ .goalBox button{font-size:13px;padding:7px 8px}
+}
+@media(max-width:366px){header strong svg{display:none}.tools12{gap:2px}.tools12 button{letter-spacing:-.5px}}

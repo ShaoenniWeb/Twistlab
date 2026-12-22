@@ -702,10 +702,10 @@ async function attach(device, manual, note, signal) {
   signal.throwIfAborted();
   const codec = new Moyu32Encrypter(mac.split(":").map((v) => parseInt(v, 16)));
   const listeners = new EventTarget();
-  let rx, serial = null, closed = false, emit, verified = false, err;
+  let batteryTimer,rx, serial = null, closed = false, emit, verified = false, err;
   function close(reason) {
     if (closed) return;
-    closed = true;
+    closed = true;clearInterval(batteryTimer);
     err = reason;
     signal.removeEventListener("abort", abort);
     device.removeEventListener("gattserverdisconnected", lost);
@@ -719,6 +719,16 @@ async function attach(device, manual, note, signal) {
     const v = event.target.value;
     if (v.byteLength !== 20) return;
     const d = codec.decrypt(Array.from(new Uint8Array(v.buffer, v.byteOffset, v.byteLength)));
+    if (d[0]===164&&d[1]<=100){
+      listeners.battery=d[1];listeners.dispatchEvent(new Event('power'));return
+    }
+    if(d[0]===171&&verified){
+      const view=new DataView(Uint8Array.from(d).buffer)
+      const [w,x,nz,y]=[1,5,9,13].map(i=>view.getInt32(i,true)/1073741824)
+      const norm=Math.hypot(w,x,y,nz)
+      if(norm>.75&&norm<1.25)listeners.dispatchEvent(new CustomEvent('pose',{detail:[w,x,y,-nz].map(n=>n/norm)}))
+      return
+    }
     if (d[0] === 163 && serial === null) {
       const solved = statusOK(d);
       if (solved === false) return close("\u9B54\u65B9\u5C1A\u672A\u9084\u539F\u3002\u8ACB\u9084\u539F\u516D\u9762\u5F8C\u518D\u9023\u63A5\u3002");
@@ -735,7 +745,7 @@ async function attach(device, manual, note, signal) {
     for (let i = n - 1; i >= 0; i--) {
       const code = bits >>> 27 - 5 * i & 31;
       if (code > 11) return close("\u8F49\u52D5\u8CC7\u6599\u7570\u5E38\uFF0C\u8ACB\u9084\u539F\u5F8C\u91CD\u65B0\u9023\u63A5\u3002");
-      batch.push("FBDURL"[code >> 1] + (code % 2 ? "'" : ""));
+      batch.push("FBUDLR"[code >> 1] + (code % 2 ? "'" : ""));
     }
     serial = d[11];
     for (const latestAlgLeaf of batch) emit({ latestAlgLeaf });
@@ -754,9 +764,9 @@ async function attach(device, manual, note, signal) {
     const tx = await svc.getCharacteristic(service.slice(0, -1) + "2");
     rx.addEventListener("characteristicvaluechanged", packet);
     await rx.startNotifications();
-    async function send(op) {
+    async function send(op,enable=0) {
       if (closed) throw Error(err);
-      const msg = Uint8Array.from(codec.encrypt([op, ...Array(19).fill(0)]));
+      const msg = Uint8Array.from(codec.encrypt([op,0,enable,...Array(17).fill(0)]));
       if (tx.properties.write && tx.writeValueWithResponse) return tx.writeValueWithResponse(msg);
       if (tx.properties.writeWithoutResponse && tx.writeValueWithoutResponse) return tx.writeValueWithoutResponse(msg);
       return tx.writeValue(msg);
@@ -776,6 +786,13 @@ async function attach(device, manual, note, signal) {
     } catch {
     }
     verified = true;
+    await send(164).catch(()=>{})
+    await send(172,1).catch(()=>{})
+    if(closed)throw Error(err)
+    listeners.hasGyro=true
+    listeners.resume=signal=>attach(device,mac,()=>{},signal)
+    batteryTimer=setInterval(()=>send(164).catch(()=>{}),90000)
+    batteryTimer.unref?.()
     return Object.assign(listeners, { disconnect: () => close("\u5DF2\u65B7\u7DDA"), addAlgLeafListener: (fn) => {
       emit = fn;
     }, label: device.name || "\u5A01\u9F8D V10 AI" });

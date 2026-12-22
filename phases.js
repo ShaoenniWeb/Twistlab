@@ -66,7 +66,7 @@ function guideTurn(m){
  }
 }
 function guideText(){
- if(syncLost)return '狀態不同步，請復原魔方後重新連線'
+ if(syncLost)return '請先還原六面，還原後自動開始打亂引導'
  if(wrong.length)return '轉錯了，請依序復原 '+reverse(wrong).join(' ')
  if(guideIndex===scr.length)return '打亂完成，轉第一步開始計時'
  return '打亂 '+guideIndex+' / '+scr.length+'　下一步 '+(half||scr[guideIndex])
@@ -97,7 +97,7 @@ function solveTurn(m,blue=false){
  }
  finished=true;start=null;syncWake();stamp(t);updateAction()
  let r={t,steps:[...steps],scr:[...scr],date:Date.now(),group,mode,penalty:''}
- Object.assign(r,detect(r))
+ if(blue)Object.assign(r,endMotion());Object.assign(r,detect(r))
  $('#status').textContent='完成 · '+steps.length+' 步'
  $('#hint').textContent=r.color==null?'底色不明，可至歷史成績指定':paintNames[r.color]+'底 · '+advice(r)
  if(r.times)dur(r).forEach((ms,i)=>$('#s'+i).textContent=fmt(ms))

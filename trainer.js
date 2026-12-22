@@ -78,8 +78,8 @@ function restorePractice(data){
  }
  let fresh=[]
  if(Array.isArray(data.drills))for(let r of data.drills){
-  if(!r||typeof r.id!=='string'||known.has(r.id)||!valid(r.key)||!Number.isFinite(r.date)||!Number.isFinite(r.t)||r.t<0||!['辨識','實體計時','虛擬','藍牙'].includes(r.type))continue
-  fresh.push({id:r.id,t:r.t,key:r.key,date:r.date,ok:!!r.ok,type:r.type});known.add(r.id)
+  if(!r||typeof r.id!=='string'||known.has(r.id)||(!valid(r.key)&&!/^stage-[CFOPXEZ]$/.test(r.key))||!Number.isFinite(r.date)||!Number.isFinite(r.t)||r.t<0||!['辨識','實體計時','虛擬','藍牙'].includes(r.type))continue
+  fresh.push({id:r.id,t:r.t,key:r.key,date:r.date,ok:!!r.ok,type:r.type,...Object.fromEntries(["line","reference","setup"].filter(k=>Array.isArray(r[k])&&r[k].every(m=>typeof m==="string"&&Object.hasOwn(perms,m))).map(k=>[k,r[k]]))});known.add(r.id)
  }
  return {profile:next,drills:fresh}
 }
@@ -116,8 +116,9 @@ function formulaTools(){
  <details><summary>新增／尋找公式</summary><div class="wrap mt"><input class="grow" placeholder="原向公式，支援 Rw、M、x、(…)2" id="customAlgText"><button onclick="customAlg($('#customAlgText').value)">驗證並儲存</button><button onclick="findAlternative(this)">找替代公式</button></div><small>替代解法在本機求解，可能比原公式長。播放時雙層與轉體會展開。</small></details></div>`
 }
 function practiceOptions(){
+ if(bt)quizMode='藍牙';else if(quizMode==='藍牙')quizMode='虛擬'
  let set=DB[kind].map((_,i)=>i).filter(i=>practiceSet.has(caseKey(i)))
- return `<section class="card mt stack"><div class="row wrap"><h2>Trainer · ${kind}</h2><button class="primary" onclick="newDrill()">開始練習</button></div><div class="wrap"><select aria-label="練習方式" onchange="quizMode=this.value;refreshCases()">${['辨識','實體計時','虛擬','藍牙'].map(x=>`<option ${quizMode===x?'selected':''}>${x}</option>`).join('')}</select><label><input type="checkbox" ${weighted?'checked':''} onchange="weighted=this.checked"> 弱項優先</label><button onclick="pickCases('star')">選取收藏</button><button onclick="pickCases('all')">全部</button><button onclick="pickCases('none')">清除</button></div><small>勾選下方情況卡練習。未勾選時使用目前一題。練習紀錄獨立於正式成績。</small><div id="practiceStats">${practiceStats(set.length?set:[idx])}</div></section>`
+ return `<section class="card mt stack"><div class="row wrap"><h2>Trainer · ${kind}</h2><button class="primary" onclick="newDrill()">開始練習</button></div><div class="wrap"><select aria-label="練習方式" onchange="quizMode=this.value;refreshCases()">${(bt?['藍牙']:['辨識','實體計時','虛擬']).map(x=>`<option ${quizMode===x?'selected':''}>${x}</option>`).join('')}</select><label><input type="checkbox" ${weighted?'checked':''} onchange="weighted=this.checked"> 弱項優先</label><button onclick="pickCases('star')">選取收藏</button><button onclick="pickCases('all')">全部</button><button onclick="pickCases('none')">清除</button></div><small>勾選下方情況卡練習。未勾選時使用目前一題。練習紀錄獨立於正式成績。</small><div id="practiceStats">${practiceStats(set.length?set:[idx])}</div></section>`
 }
 function drillData(i){
  let a=drills.filter(x=>x.key===caseKey(i)&&x.type===quizMode),ok=a.filter(x=>x.ok)
@@ -138,8 +139,8 @@ function pickCases(type){
  refreshCases()
 }
 function drillPick(i,yes){practiceSet[yes?'add':'delete'](caseKey(i));refreshCases()}
-function newDrill(){
- let a=chosenCases();if(!a.length)a=[idx]
+function newDrill(single=false){
+ let a=single?[idx]:chosenCases();if(!a.length)a=[idx]
  let n=rand(a)
  if(weighted){
   let weights=a.map(i=>{let d=drillData(i);return !d.n?5:1+3*(1-d.correct/d.n)+Math.min(3,d.mean/3000)+Math.min(2,(Date.now()-d.last)/86400000)})
@@ -147,23 +148,25 @@ function newDrill(){
   n=a[weights.findIndex(v=>(k-=v)<=0)]??n
  }
  let last=training?.setup.join(' ');cleanup();page=2
- let setup=reverse(parse(DB[kind][n])),u=rand(['','U','U2',"U'"])
- if([...setup,...parse(u)].join(' ')===last)u=u?'':'U'
+ const angle12=single?dir:0
+ const line12=parse(DB[kind][n]).map(m=>yaw(m,angle12))
+ let setup=reverse(line12),u=single?'':rand(['','U','U2',"U'"])
+ if(!single&&[...setup,...parse(u)].join(' ')===last)u=u?'':'U'
  setup.push(...parse(u))
  let answers=new Set([n]);while(answers.size<Math.min(4,DB[kind].length))answers.add(Math.floor(Math.random()*DB[kind].length))
- training={n,setup,origin:null,done:false,pool:a,previous:scr}
+ training={n,setup,single,line:[],reference:reverse(parse(u)).concat(parseFormula(catalog(n)[prefs(caseKey(n)).selected]).map(m=>rotateAlg(m,angle12))),origin:null,done:false,pool:a,previous:scr}
  state=logical=apply(sol,setup)
  let recognition=quizMode==='辨識',hands=quizMode==='實體計時',wire=quizMode==='藍牙'
  main.innerHTML=`<div class="grid">${stage('Trainer · '+kind)}<section class="card stack"><div class="row"><h2>${quizMode}練習</h2><button onclick="go(2)">回公式庫</button></div>
- ${recognition?'<p>辨識情況，選擇對應的站內編號。</p>':'<code>'+setup.join(' ')+'</code>'}
+ ${recognition?'<p>辨識情況，選擇對應的站內編號。</p>':'<code id="drillScr">'+setup.join(' ')+'</code>'}
  <div id="drillTime" class="digits">0.00</div><div id="drillControls" class="wrap">
- ${recognition?[...answers].sort((a,b)=>a-b).map(i=>`<button onclick="finishDrill(${i}===training.n)">${kind} ${i+1}${kind==='EO'?' · '+eoShapes[i]:''}</button>`).join(''):hands?'<button class="primary wide" onclick="manualDrill(this)">開始／停止 · Space</button>':wire?bluetoothOptions()+'<button id="wireAction" class="primary" onclick="pairCube(this,training)">已復原，連接藍牙</button>':'<small>滑動貼紙或按鍵轉動，完成目標自動停錶。</small>'}</div><div id="drillHint"></div><button onclick="newDrill()">換題</button></section></div>`
- if(wire){scr=setup;state=logical=sol;resetGuide()}
+ ${recognition?[...answers].sort((a,b)=>a-b).map(i=>`<button onclick="finishDrill(${i}===training.n)">${kind} ${i+1}${kind==='EO'?' · '+eoShapes[i]:''}</button>`).join(''):hands?'<button class="primary wide" onclick="manualDrill(this)">開始／停止 · Space</button>':wire?gyroBar():'<small>滑動貼紙或按鍵轉動，完成目標自動停錶。</small>'}</div><div id="drillHint"></div>${recognition?'':'<button onclick="finishDrill(false)" id="giveUp">放棄並看轉法</button>'}<button onclick="nextDrill()">換題</button></section></div>`
+ if(wire){scr=setup;startGuide()}
  mount()
  if(recognition)beginDrill()
 }
 function beginDrill(){
- training.origin=performance.now();syncWake()
+ training.origin=performance.now();if(bt)startMotion();syncWake()
  function tick(){if(!training||training.done)return;$('#drillTime').textContent=clockText(performance.now()-training.origin);trainingFrame=requestAnimationFrame(tick)}
  tick()
 }
@@ -177,17 +180,19 @@ function manualDrill(btn){
 function drillMove(m){
  if(!training||training.done||!['虛擬','藍牙'].includes(quizMode))return
  if(training.origin==null)beginDrill()
- logical=move(logical,m);turn(m,null,95)
- if(meets(logical,kind))finishDrill(true)
+ training.line.push(m);logical=move(logical,m);turn(m,null,95)
+ if(special!=null?stageGoal(logical,special):meets(logical,kind))finishDrill(true)
 }
 function finishDrill(ok){
  let tr=training
  if(!tr||tr.done)return
  tr.done=true;syncWake();cancelAnimationFrame(trainingFrame)
- let t=tr.elapsed??performance.now()-tr.origin
+ let t=tr.time=tr.elapsed??(tr.origin==null?0:performance.now()-tr.origin)
  $('#drillTime').textContent=clockText(t)
- let r={id:unique(),date:Date.now(),t,key:caseKey(tr.n),type:quizMode,ok}
- $('#drillControls').innerHTML=`<b>${ok?'正確':'再試一次'} · ${kind} ${tr.n+1}</b><button class="on" onclick="newDrill()">下一題</button>`
- $('#drillHint').textContent='參考解法　'+[...reverse(tr.setup.slice(parse(DB[kind][tr.n]).length)),...parse(DB[kind][tr.n])].join(' ')
- change(s=>s('trainer').put(r,r.id),()=>{drills.unshift(r);if(training===tr)$('#drillHint').insertAdjacentHTML('afterend',practiceStats([tr.n]))})
+ $('#giveUp')?.remove()
+ const r={id:unique(),date:Date.now(),t,key:tr.key||caseKey(tr.n),type:quizMode,ok,setup:tr.setup,line:tr.line,reference:tr.reference}
+ if(bt){const {gyro,...motion}=endMotion();Object.assign(r,motion)}
+ $('#drillControls').innerHTML=`<b>${ok?'完成':'再試一次'} · ${special!=null?drills12[special][1]:kind+' '+(tr.n+1)}</b><button class="on" onclick="nextDrill()">下一題</button>`
+ drillReport(tr)
+ change(s=>s('trainer').put(r,r.id),()=>{drills.unshift(r);if(training===tr&&special==null)$('#drillHint').insertAdjacentHTML('afterend',practiceStats([tr.n]))})
 }
