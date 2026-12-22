@@ -17,7 +17,7 @@ function bar(){return `<div class="card scr"><b>${ico('mix')} 打亂 ${cursor11+
 function stage(label='3 × 3'){return `<div class="stage card"><div class="row"><span class="tag">${label}</span><div class="mid"><button class="icon" title="縮小" onclick="zoom(.87)">−</button><button class="icon" title="放大" onclick="zoom(1.15)">＋</button><button class="icon" title="重置視角" onclick="home()">${ico('focus')}</button><button class="bigger" onclick="enlarge()" aria-pressed="false">展開</button></div></div><canvas></canvas><div class="viewBar">${stageFooter()}<div class="extraControls"></div></div><div class="row bottom">${ico('hand',17)} ${page==0?'滑動轉層　·　':''}拖曳背景旋轉　·　雙指縮放</div></div>`}
 function tabs(a,n,fn,ic=[]){return '<div class="tabs">'+a.map((x,i)=>`<button class="${n==i?'on':''}" onclick="${fn}(${i})">${ic[i]?ico(ic[i]):''}${x}</button>`).join('')+'</div>'}
 function fresh(){if(start!=null&&!confirm('放棄本次計時？'))return;scramble();go(page)}
-function cleanup(){if(training){scr=training.previous;training=null;cancelAnimationFrame(trainingFrame)}resetGuide();chartWorker?.terminate();if(timerWide)leaveTimerScreen();stopGlide();stopAnalysis();document.body.classList.remove("stageOpen");leaveScan();stopMetro();resetPure();flush();clearTimeout(delay);playing=false;worker?.terminate();worker=null;start=null;syncWake();times=[];steps=[];finished=false;ready=false;review=null;marks=[]
+function cleanup(){cancelLink();if(training){scr=training.previous;training=null;cancelAnimationFrame(trainingFrame)}resetGuide();chartWorker?.terminate();if(timerWide)leaveTimerScreen();stopGlide();stopAnalysis();document.body.classList.remove("stageOpen");leaveScan();stopMetro();resetPure();flush();clearTimeout(delay);playing=false;worker?.terminate();worker=null;start=null;syncWake();times=[];steps=[];finished=false;ready=false;review=null;marks=[]
  let old=bt;bt=null;old?.disconnect?.()
 }
 function go(i){cleanup();page=i;$('nav').innerHTML=['計時器','公式庫','歷史成績','填色'].map((t,h)=>{let j=[0,2,3,6][h];return `<button class="${i==j?'on':''}" onclick="if(start==null||confirm('放棄本次計時？'))go(${j})">${ico(['timer','book','history','cube'][h])}${t}</button>`}).join('')
@@ -27,7 +27,7 @@ function timer(){if(mode===3)return purePage();
 main.innerHTML=bar()+`<div class="grid">${stage()}<div class="card">${modeTabs()}<select class="mt" aria-label="儲存組別" onchange="group=+this.value;localStorage.sessionNo=group;historyPanel()">${groupOptions(group)}</select>
 <div class="timer" id="clock">0<span>.00</span></div><div class="center"><small id="status">${['轉動第一步或按空白鍵開始','','請先復原魔方，黃頂綠前，連線後再打亂'][mode]}</small></div>
 <div class="splits">${names.map((x,i)=>`<div><small><i style="background:${tone[i]}"></i>${x}</small><b id="s${i}">–.––</b></div>`).join('')}</div>
-<div class="mid"><button class="primary grow" id="action" onclick="action()"></button><button class="icon" style="padding:16px" title="重試本題" onclick="go(0)">${ico('reset')}</button></div>
+${mode===2?bluetoothOptions():''}<div class="mid"><button class="primary grow" id="action"  onclick="action()"></button><button class="icon" style="padding:16px" title="重試本題" onclick="go(0)">${ico('reset')}</button></div>
 <div class="center" style="margin-top:12px"><small id="hint">${['六色 CFOP · 完成後核對分段','',blueHelp()][mode]}</small></div></div></div>
 <div id="review"></div><div class="card mt" id="history"></div>
 <details class="card mt"><summary>轉動按鍵</summary><div class="wrap mt"><button onclick="updateScr(()=>pushScr([]))">復原</button>${moves.map(m=>`<button onclick="inputMove(&quot;${m}&quot;)">${m}</button>`).join('')}</div></details>`
@@ -58,15 +58,106 @@ document.onkeydown=e=>{if(document.querySelector('dialog[open]')||guide.open||do
 
  if(e.code=='Space'){e.preventDefault();if(start==null||mode==1)action()}
  let m=e.key.toUpperCase();if(m.length==1&&faces.includes(m))inputMove(m+(e.shiftKey?"'":""))}
-let motion=[],bluetoothLib
-async function connect(){
- if(!navigator.bluetooth)return toast(blueHelp())
- try{if(!bluetoothLib){$('#status').textContent='載入 cubing.js…';bluetoothLib=await import('./vendor/ble.js');if(page||mode!=2)return;$('#status').textContent='請再按一次連接，選取裝置';return}
- let device=await bluetoothLib.connectSmartPuzzle();if(page||mode!=2||bt)return device.disconnect()
- bt=device;bt.addAlgLeafListener(e=>{if(bt!==device)return;let m=e.latestAlgLeaf.toString();smartTurn(m)})
- bt.addEventListener?.('disconnect',()=>{if(bt===device){go(0);toast('藍牙已中斷，請重新打亂')}})
- resetGuide();ready=!scr.length;$('#status').textContent=guideText();updateAction()
- }catch{toast('未連線，請確認支援的裝置與網路後重試');$('#status').textContent='尚未連線'}}
+let motion=[],bluetoothLib,linkTask
+function bluetoothOptions(){
+ return `<div id="btPanel" class="stack mt">
+ <label>藍牙魔方　<select id="btType" onchange="btTypeChanged()"><option value="v10">魔域 威龍 V10 AI</option><option value="other">其他魔方 · cubing.js</option></select></label>
+ <details id="btOptions"><summary>連線選項</summary>
+ <label><input type="checkbox" id="btAll"> 顯示所有附近的藍牙裝置</label>
+ <p>找不到魔方時可勾選上方選項再連接。只選自己的魔方。</p>
+ <label>魔方 MAC 位址（通常可留空）<input id="btMac" style="width:100%" placeholder="AA:BB:CC:DD:EE:FF" maxlength="20" autocomplete="off" spellcheck="false"></label>
+ <small>若無法自動辨識，請用藍牙掃描工具查看魔方的位址。請勿填手機位址。驗證成功後只儲存在此瀏覽器。</small></details>
+ <small id="btNote" role="status" aria-live="polite">先轉動喚醒，再還原成黃頂綠前。配對時選擇 WCU_MY32 開頭的魔方。</small></div>`
+}
+function btTypeChanged(){
+ const other=$('#btType').value==='other'
+ $('#btOptions').hidden=other
+ const note=$('#btNote')
+ if(!other){note.textContent='配對時請選擇威龍 V10 AI。';return}
+ if(bluetoothLib){note.textContent='請按連接並選擇裝置。';return}
+ const btn=$('#action')||$('#wireAction')
+ btn.disabled=true;note.textContent='正在載入其他魔方模組…'
+ import('./vendor/ble.js').then(lib=>{
+  bluetoothLib=lib;note.textContent='請按連接並選擇裝置。'
+ }).catch(()=>note.textContent='無法載入 vendor/ble.js，請檢查網站檔案。').finally(()=>btn.disabled=false)
+}
+function cancelLink(){
+ linkTask?.abort();linkTask=null
+}
+async function pairCube(btn,tr=null){
+ const noteEl=$('#btNote'),type=$('#btType')
+ if(!noteEl||linkTask||bt)return
+ function note(s){noteEl.textContent=s}
+ if(window.isSecureContext===false)return note('請用 Chrome 開啟 HTTPS 網址。直接開啟 ZIP 或 HTML 無法配對。')
+ if(!navigator.bluetooth?.requestDevice)return note(blueHelp()+' 請用 Android Chrome 或電腦 Chrome／Edge 直接開啟網站。')
+ if(document.featurePolicy?.allowsFeature&&document.featurePolicy.features?.().includes('bluetooth')&&!document.featurePolicy.allowsFeature('bluetooth'))return note('這個頁面沒有藍牙權限。請改用 Chrome 直接開啟網站，不要使用內嵌預覽。')
+ const link=linkTask=new AbortController(),v10=type.value==='v10'
+ const manual=$('#btMac').value.trim(),showAll=$('#btAll').checked
+ let selected,device,timer
+ btn.disabled=type.disabled=true
+ try{
+  note('請在瀏覽器的藍牙視窗選擇魔方。')
+  if(v10){
+   // Invoke the chooser in the click itself, before any module or device awaits.
+   const service='0783b03e-7735-b5a0-1760-a305d2795cb0'
+   const options=showAll?{acceptAllDevices:true}:{filters:[{namePrefix:'WCU_'},{namePrefix:'AiCube'},{namePrefix:'AICube'},{services:[service]}]}
+   options.optionalServices=[service]
+   const first=Number(navigator.userAgent.match(/Chrom(?:e|ium)\/(\d+)/)?.[1]||130)<130?1:0
+   options.optionalManufacturerData=Array.from({length:256-first},(_,i)=>(i+first)*256)
+   selected=await navigator.bluetooth.requestDevice(options)
+   if(link.signal.aborted)return
+   note('正在讀取魔方資訊，請保持還原…')
+   const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{link.abort();reject(Error('連線逾時'))},20000)})
+   const driver=await Promise.race([import('./moyu.js'),timeout])
+   device=await Promise.race([driver.attach(selected,manual,note,link.signal),timeout])
+  }else{
+   if(!bluetoothLib)throw Error('請等候其他魔方模組載入。')
+   device=await bluetoothLib.connectSmartPuzzle()
+  }
+  if(link.signal.aborted||linkTask!==link||!noteEl.isConnected){device.disconnect();return}
+  bt=device
+  device.addEventListener?.('disconnect',event=>{
+   if(bt!==device)return
+   bt=null
+   const msg=event.detail||'藍牙已中斷，請重新連接。'
+   if(tr){if(!tr.done){syncLost=true;cancelAnimationFrame(trainingFrame);tr.done=true;syncWake();$('#drillHint').textContent=msg+' 請換題重試。'}}
+   else{go(0);$('#btNote').textContent=msg}
+  })
+  resetGuide();ready=!scr.length
+  device.addAlgLeafListener(e=>{
+   if(bt!==device)return
+   const m=e.latestAlgLeaf.toString()
+   if(!tr)return smartTurn(m)
+   if(tr.done||syncLost)return
+   if(!moves.includes(m)){syncLost=true;$('#drillHint').textContent=guideText();return}
+   if(ready)return drillMove(m)
+   guideTurn(m);logical=move(logical,m);turn(m,null,75)
+   ready=guideIndex===scr.length&&!wrong.length&&logical.join('')===apply(sol,scr).join('')
+   $('#drillHint').textContent=guideText()
+  })
+  note('已連線 · '+(device.label||'智慧魔方')+' · 黃頂綠前')
+  $('#btOptions').hidden=true
+  if(tr){btn.textContent='已連線';$('#drillHint').textContent=guideText()}
+  else{$('#status').textContent=guideText();updateAction()}
+ }catch(e){
+  if(linkTask!==link)return
+  if(selected?.gatt?.connected)selected.gatt.disconnect()
+  if(device&&bt===device){bt=null;device.disconnect()}
+  const errors={
+   NotFoundError:selected?'這個裝置未提供威龍 V10 AI 服務，請確認選擇的是 WCU_MY32。':'未選取裝置。請先喚醒魔方，關閉其他連線中的 App，再試「連線選項」的顯示所有裝置。',
+   SecurityError:'藍牙權限被阻擋。請用 Chrome 直接開啟 HTTPS 網站，允許附近裝置權限。',
+   NotAllowedError:'請在系統及瀏覽器允許藍牙與附近裝置權限。',
+   NetworkError:'連線中斷。請確認魔方有電、已喚醒，並關閉其他連線中的 App。'
+  }
+  note(link.signal.aborted?'連線逾時，請喚醒魔方再試。':errors[e.name]||(/module|fetch/i.test(e.message)?'無法載入藍牙模組，請確認網站已更新且包含 moyu.js。':e.message||'連線失敗，請重試。'))
+  if(v10&&/MAC/.test(noteEl.textContent))$('#btOptions').open=true
+ }finally{
+  clearTimeout(timer)
+  if(linkTask===link){linkTask=null;btn.disabled=!!(bt&&tr);type.disabled=!!bt}
+ }
+}
+function connect(){return pairCube($('#action'))}
+
 const fmt=t=>t==null?'—':(t/1000).toFixed(2),dur=r=>r.times.map((t,i)=>t-(r.times[i-1]||0)),avg=a=>a.reduce((s,v)=>s+v,0)/a.length
 function ao(n,a){return a.length<n?null:avg(a.slice(0,n).map(r=>r.t).sort((a,b)=>a-b).slice(Math.ceil(n*.05),-Math.ceil(n*.05)))}
 function advice(r){let weights=dur(r).map((v,i)=>v/[.12,.5,.18,.2][i]),j=weights.indexOf(Math.max(...weights));return names[j]+' · '+tips[j]}

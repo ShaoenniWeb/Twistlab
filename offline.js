@@ -4,7 +4,7 @@ else window.addEventListener('load',async()=>{
   const reg=await navigator.serviceWorker.register('./sw.js')
   const offer=w=>{
    if(!w||!navigator.serviceWorker.controller||$('#updateApp'))return
-   let btn=document.createElement('button');btn.id='updateApp';btn.textContent='更新 V11'
+   let btn=document.createElement('button');btn.id='updateApp';btn.textContent='更新 V11.1'
    btn.onclick=()=>{
     if(start!=null||inspAt!=null||training||held.size||bt)return toast('請先結束練習及連線')
     if(!confirm('套用新版本並重新整理？'))return
@@ -13,7 +13,7 @@ else window.addEventListener('load',async()=>{
    }
    $('header>div').append(btn)
   }
-  navigator.serviceWorker.ready.then(()=>$('#offlineState').textContent='V11 離線資源已就緒，可從瀏覽器選單安裝或加入主畫面。')
+  navigator.serviceWorker.ready.then(()=>$('#offlineState').textContent='V11.1 離線資源已就緒，可從瀏覽器選單安裝或加入主畫面。')
   offer(reg.waiting)
   reg.onupdatefound=()=>{let w=reg.installing;w.onstatechange=()=>{if(w.state==='installed')offer(w)}}
  }catch{$('#offlineState').textContent='此環境無法啟用離線模式。'}

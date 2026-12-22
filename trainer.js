@@ -157,7 +157,7 @@ function newDrill(){
  main.innerHTML=`<div class="grid">${stage('Trainer · '+kind)}<section class="card stack"><div class="row"><h2>${quizMode}練習</h2><button onclick="go(2)">回公式庫</button></div>
  ${recognition?'<p>辨識情況，選擇對應的站內編號。</p>':'<code>'+setup.join(' ')+'</code>'}
  <div id="drillTime" class="digits">0.00</div><div id="drillControls" class="wrap">
- ${recognition?[...answers].sort((a,b)=>a-b).map(i=>`<button onclick="finishDrill(${i}===training.n)">${kind} ${i+1}${kind==='EO'?' · '+eoShapes[i]:''}</button>`).join(''):hands?'<button class="primary wide" onclick="manualDrill(this)">開始／停止 · Space</button>':wire?'<button onclick="connectDrill(this)">已復原，連接藍牙</button>':'<small>滑動貼紙或按鍵轉動，完成目標自動停錶。</small>'}</div><div id="drillHint"></div><button onclick="newDrill()">換題</button></section></div>`
+ ${recognition?[...answers].sort((a,b)=>a-b).map(i=>`<button onclick="finishDrill(${i}===training.n)">${kind} ${i+1}${kind==='EO'?' · '+eoShapes[i]:''}</button>`).join(''):hands?'<button class="primary wide" onclick="manualDrill(this)">開始／停止 · Space</button>':wire?bluetoothOptions()+'<button id="wireAction" class="primary" onclick="pairCube(this,training)">已復原，連接藍牙</button>':'<small>滑動貼紙或按鍵轉動，完成目標自動停錶。</small>'}</div><div id="drillHint"></div><button onclick="newDrill()">換題</button></section></div>`
  if(wire){scr=setup;state=logical=sol;resetGuide()}
  mount()
  if(recognition)beginDrill()
@@ -190,25 +190,4 @@ function finishDrill(ok){
  $('#drillControls').innerHTML=`<b>${ok?'正確':'再試一次'} · ${kind} ${tr.n+1}</b><button class="on" onclick="newDrill()">下一題</button>`
  $('#drillHint').textContent='參考解法　'+[...reverse(tr.setup.slice(parse(DB[kind][tr.n]).length)),...parse(DB[kind][tr.n])].join(' ')
  change(s=>s('trainer').put(r,r.id),()=>{drills.unshift(r);if(training===tr)$('#drillHint').insertAdjacentHTML('afterend',practiceStats([tr.n]))})
-}
-async function connectDrill(btn){
- let tr=training
- if(!navigator.bluetooth)return toast(blueHelp())
- try{
-  if(!bluetoothLib){bluetoothLib=await import('./vendor/ble.js');btn.textContent='再按一次以配對';return}
-  let device=await bluetoothLib.connectSmartPuzzle()
-  if(tr!==training)return device.disconnect()
-  bt=device;btn.disabled=true
-  device.addEventListener?.('disconnect',()=>{if(bt===device&&training===tr&&!tr.done){syncLost=true;cancelAnimationFrame(trainingFrame);$('#drillHint').textContent='連線中斷，請換題重新配對'}})
-  device.addAlgLeafListener(e=>{
-   if(bt!==device||tr.done||syncLost)return
-   let m=e.latestAlgLeaf.toString()
-   if(!moves.includes(m)){syncLost=true;$('#drillHint').textContent=guideText();return}
-   if(ready)return drillMove(m)
-   guideTurn(m);logical=move(logical,m);turn(m,null,75)
-   ready=guideIndex===scr.length&&!wrong.length&&logical.join('')===apply(sol,scr).join('')
-   $('#drillHint').textContent=guideText()
-  })
-  $('#drillHint').textContent=guideText()
- }catch{toast('連線失敗，請確認裝置及權限')}
 }
