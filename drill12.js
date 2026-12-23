@@ -8,10 +8,11 @@ const drills12=[
  ['E','EO','讓四條白邊朝上，保持前兩層。'],
  ['Z','ZBLL','從白邊朝上的局面一次還原頂層。']]
 function trainingHub(){
+ loadBottom123('stageBottom')
  const type=bt?'藍牙':handPractice?'實體計時':'虛擬'
- main.innerHTML=`<section class="card"><div class="row wrap"><h2>專項特訓</h2>${bt?'<span class="tag">智慧魔方 · 自動偵測</span>':tabs(['虛擬','實體計時'],+handPractice,'handMode')}</div><p>白頂綠前 · 每題從已還原的魔方開始。${bt?'按打亂引導轉動，完成指定目標即自動停錶。':handPractice?'自己打亂，按空白鍵開始及停止，再評定結果。':'依題目在畫面上滑動或按鍵轉層，第一步起計。'}成績與正式還原分開保存。</p></section><div class="drillGrid">${drills12.map(([id,k,desc],i)=>{
- const all=drills.filter(d=>d.key==='stage-'+id&&d.type===type),a=all.filter(d=>d.ok).map(d=>d.t)
- return `<section class="card stack"><div class="row"><h2><span class="stageLetter">${id}</span> ${k}</h2><button class="on" onclick="startStage(${i})">開始 →</button></div><p>${desc}</p><small>${all.length} 次 · 成功 ${share(a.length,all.length)} · 平均 ${a.length?fmt(avg(a)):'—'} · 最佳 ${a.length?fmt(a.reduce((x,y)=>Math.min(x,y))):'—'}</small></section>`
+ main.innerHTML=`<section class="card"><div class="row wrap"><h2>專項特訓</h2>${bt?'<span class="tag">智慧魔方 · 自動偵測</span>':tabs(['虛擬','實體計時'],+handPractice,'handMode')}</div>${bottomMenu123()}<p>每題從已還原的魔方開始。${bt?'按打亂引導轉動，完成指定目標即自動停錶。':handPractice?'自己打亂，按空白鍵開始及停止，再評定結果。':'依題目在畫面上滑動或按鍵轉層，第一步起計。'}下方統計只計入所選底色與模式。</p></section><div class="drillGrid">${drills12.map(([id,k,desc],i)=>{
+ const all=drills.filter(d=>d.key==='stage-'+id&&d.type===type&&(d.bottom??3)===bottom122),a=all.filter(d=>d.ok).map(d=>d.t)
+ return `<section class="card stack"><div class="row"><h2><span class="stageLetter">${id}</span> ${k}</h2><button class="on" onclick="startStage(${i})">開始 →</button></div><p>${lesson122(desc)}</p><small>${all.length} 次 · 成功 ${share(a.length,all.length)} · 平均 ${a.length?fmt(avg(a)):'—'} · 最佳 ${a.length?fmt(a.reduce((x,y)=>Math.min(x,y))):'—'}</small></section>`
  }).join('')}</div>`
 }
 function handMode(i){handPractice=!!i;trainingHub()}
@@ -36,11 +37,11 @@ function stageCase(i){
 }
 function startStage(i){
  const setup=stageCase(i)
- cleanup();page=7;special=i;quizMode=bt?'藍牙':handPractice?'實體計時':'虛擬'
+ cleanup();page=7;loadBottom123('stageBottom');special=i;quizMode=bt?'藍牙':handPractice?'實體計時':'虛擬'
  const [id,k,desc]=drills12[i]
  training={n:0,origin:null,done:false,previous:scr,setup,key:'stage-'+id,reference:reverse(setup),line:[]}
  state=logical=apply(sol,setup)
- main.innerHTML=`<div class="grid">${stage(k)}<section class="card stack"><div class="row"><h2>${k} 特訓</h2><button onclick="go(7)">返回</button></div><small>${desc}</small><b>打亂 · ${setup.length} 步</b><code id="drillScr">${setup.join(' ')}</code>${bt?gyroBar():''}<div id="drillTime" class="digits">0.00</div><div id="drillControls" class="wrap">${quizMode==='實體計時'?'<button class="primary" onclick="manualDrill()">開始／停止</button>':''}<button onclick="finishDrill(false)">放棄並看轉法</button></div><div id="drillHint"></div><button onclick="startStage(${i})">換題</button></section></div>`
+ main.innerHTML=`<div class="grid">${stage(k)}<section class="card stack"><div class="row"><h2>${k} 特訓</h2><button onclick="go(7)">返回</button></div><b>${holdText122()}</b><small>${lesson122(desc)}</small><b>打亂 · ${setup.length} 步</b><code id="drillScr">${setup.join(' ')}</code>${bt?gyroBar():''}<div id="drillTime" class="digits">0.00</div><div id="drillControls" class="wrap">${quizMode==='實體計時'?'<button class="primary" onclick="manualDrill()">開始／停止</button>':''}<button onclick="finishDrill(false)">放棄並看轉法</button></div><div id="drillHint"></div><button onclick="startStage(${i})">換題</button></section></div>`
  if(bt){scr=setup;startGuide()}
  mount()
  if(i===0||i===4){

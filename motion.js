@@ -19,7 +19,7 @@ function liveBasis(original){
  if(!q)return original
  const inv=qInv(q)
  return V.slice(0,3).map((v,j)=>{
-  if(training&&page===2)v=V[hold122()[j]]
+  if(training&&(page===2||page===7))v=V[hold122()[j]]
   const [,x,y,z]=qMul(qMul(q,[0,...v]),inv)
   return A.map(i=>original[0][i]*y+original[1][i]*x+original[2][i]*z)
  })
@@ -27,7 +27,7 @@ function liveBasis(original){
 function calibrate(){
  if(gyroRun)return toast('請在計時前校正')
  if(!qRaw)return toast('尚未收到姿態資料')
- qZero=qRaw;qPose=unitQ;home();toast('已校正為白頂綠前'+(training&&page===2?'，請轉回'+holdText122():''))
+ qZero=qRaw;qPose=unitQ;home();toast('已校正為白頂綠前'+(training&&(page===2||page===7)?'，請轉回'+holdText122():''))
 }
 function poseIn(q){
  const first=!qRaw;qRaw=q;qZero??=q
@@ -128,9 +128,9 @@ function registerCube(device){
   else if(returnPath.at(-1)===inv(m))returnPath.pop()
   else returnPath.push(m)
   if(!wireActive()||finished||training?.done)return
-  if(training&&page===2)m=localMove122(m)
+  if(training&&(page===2||page===7))m=localMove122(m)
   if(syncLost){
-   state=logical=training&&page===2?localState122(physical):physical;draw()
+   state=logical=training&&(page===2||page===7)?localState122(physical):physical;draw()
    if(isSolved12(physical))startGuide()
    else guideLabel()
    return
@@ -147,10 +147,10 @@ const isSolved12=s=>s.every((v,i)=>v===sol[i])
 function guideLabel(){
  const el=training?$('#drillHint'):$('#status')
  if(training&&$('#drillScr'))$('#drillScr').innerHTML=scr.map((m,i)=>i<guideIndex?'<span style="color:var(--green)">'+m+'</span>':i===guideIndex?'<mark>'+m+'</mark>':m).join(' ')
- if(el)el.textContent=syncLost?'先還原六面再開始。'+(returnPath.length<=30?'可轉 '+reverse(returnPath).map(m=>training&&page===2?localMove122(m):m).join(' '):''):guideText()
+ if(el)el.textContent=syncLost?'先還原六面再開始。'+(returnPath.length<=30?'可轉 '+reverse(returnPath).map(m=>training&&(page===2||page===7)?localMove122(m):m).join(' '):''):guideText()
 }
 function startGuide(){
- resetGuide();flush();state=logical=training&&page===2?localState122(physical):physical
+ resetGuide();flush();state=logical=training&&(page===2||page===7)?localState122(physical):physical
  ready=logical.join('')===apply(sol,scr).join('')
  syncLost=!ready&&!isSolved12(physical)
  if(ready)guideIndex=scr.length

@@ -79,7 +79,7 @@ function restorePractice(data){
  let fresh=[]
  if(Array.isArray(data.drills))for(let r of data.drills){
   if(!r||typeof r.id!=='string'||known.has(r.id)||(!valid(r.key)&&!/^stage-[CFOPXEZ]$/.test(r.key))||!Number.isFinite(r.date)||!Number.isFinite(r.t)||r.t<0||!['辨識','實體計時','虛擬','藍牙'].includes(r.type))continue
-  fresh.push({id:r.id,t:r.t,key:r.key,date:r.date,ok:!!r.ok,type:r.type,...Object.fromEntries(["line","reference","setup"].filter(k=>Array.isArray(r[k])&&r[k].every(m=>typeof m==="string"&&Object.hasOwn(perms,m))).map(k=>[k,r[k]]))});known.add(r.id)
+  fresh.push({bottom:Number.isInteger(r.bottom)&&r.bottom>=0&&r.bottom<6?r.bottom:3,id:r.id,t:r.t,key:r.key,date:r.date,ok:!!r.ok,type:r.type,...Object.fromEntries(["line","reference","setup"].filter(k=>Array.isArray(r[k])&&r[k].every(m=>typeof m==="string"&&Object.hasOwn(perms,m))).map(k=>[k,r[k]]))});known.add(r.id)
  }
  return {profile:next,drills:fresh}
 }
@@ -190,7 +190,7 @@ function finishDrill(ok){
  let t=tr.time=tr.elapsed??(tr.origin==null?0:performance.now()-tr.origin)
  $('#drillTime').textContent=clockText(t)
  $('#giveUp')?.remove()
- const r={id:unique(),date:Date.now(),t,bottom:special==null?hold122()[3]:3,key:tr.key||caseKey(tr.n),type:quizMode,ok,setup:tr.setup,line:tr.line,reference:tr.reference}
+ const r={id:unique(),date:Date.now(),t,bottom:hold122()[3],key:tr.key||caseKey(tr.n),type:quizMode,ok,setup:tr.setup,line:tr.line,reference:tr.reference}
  if(bt){const {gyro,...motion}=endMotion();Object.assign(r,motion)}
  $('#drillControls').innerHTML=`<b>${ok?'完成':'再試一次'} · ${special!=null?drills12[special][1]:kind+' '+(tr.n+1)}</b><button class="on" onclick="nextDrill()">下一題</button>`
  drillReport(tr)
@@ -201,7 +201,7 @@ function finishDrill(ok){
 const holds122=[[3,4,2,0,1,5],[4,0,2,1,3,5],[5,1,0,2,4,3],[0,1,2,3,4,5],[1,3,2,4,0,5],[2,4,0,5,1,3]]
 let bottom122=Number(prefs12.formulaBottom??3)
 function hold122(){return holds122[bottom122]||holds122[3]}
-function faceColor122(v){return colors[page===2?(hold122()[v]??v):v]}
+function faceColor122(v){return colors[[2,6,7].includes(page)?(hold122()[v]??v):v]}
 function holdText122(){
  const h=hold122()
  return paintNames[h[0]]+'頂 · '+paintNames[h[2]]+'前 · '+paintNames[h[3]]+'底'
@@ -219,4 +219,26 @@ function localState122(s){
   const a=transform(p)+'',b=transform(n)+''
   return h.indexOf(s[S.findIndex(t=>t.p+''===a&&t.n+''===b)])
  })
+}
+
+function loadBottom123(key){
+ const value=Number(prefs12[key]??3)
+ bottom122=holds122[value]?value:3
+}
+function bottomMenu123(result=false){
+ const label=page===7?'特訓底色':'解法底色'
+ const options=holds122.map((h,i)=>'<option value="'+i+'" '+(i===bottom122?'selected':'')+'>'+paintNames[i]+'底</option>').join('')
+ return '<label class="row wrap">'+label+'<select aria-label="'+label+'" onchange="changeBottom123(+this.value,'+result+')">'+options+'</select><b id="holdScan123">'+holdText122()+'</b></label>'
+}
+function changeBottom123(i,result){
+ if(!holds122[i]||training)return
+ bottom122=i
+ prefs12[page===7?'stageBottom':'solveBottom']=i
+ if(page===7)trainingHub()
+ else if(result){
+  stopPlay()
+  routeWorkers.forEach(w=>w.terminate())
+  routeWorkers=[]
+  scanResult()
+ }else $('#holdScan123').textContent=holdText122()
 }

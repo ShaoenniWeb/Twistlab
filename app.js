@@ -187,7 +187,7 @@ if(typeof location!='undefined'&&location.hash=='#scan')go(6)
 if(typeof initQueue==='function')boot()
 else{
  // A stale entry document can be served once during a rollout.
- document.title='Twistlab · 魔方訓練室 V12'
+ document.title='Twistlab · 魔方訓練室 V12.3'
  $('#help').insertAdjacentHTML('beforebegin','<button id="theme"></button>')
  $('#guide').insertAdjacentHTML('beforeend','<p id="lockNote"></p>')
  const extension=document.createElement('script')
