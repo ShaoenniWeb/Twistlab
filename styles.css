@@ -314,3 +314,4 @@ header nav button{padding:9px 12px}
  .goalBox button{font-size:13px;padding:7px 8px}
 }
 @media(max-width:366px){header strong svg{display:none}.tools12{gap:2px}.tools12 button{letter-spacing:-.5px}}
+main.timerWide .scr.free124 .confirm124{display:inline-flex;margin:auto;align-items:center;justify-content:center;min-height:40px} .free124 small{flex:1;min-width:180px}

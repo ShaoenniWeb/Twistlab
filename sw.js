@@ -1,4 +1,4 @@
-const version='twistlab-123hold02',assets=["./", "./app.js", "./audit.js", "./cfop.js", "./cloud.js", "./config.js", "./core.js", "./data.js", "./drill12.js", "./free.js", "./goals.js", "./history.js", "./icon-192.png", "./icon-512.png", "./index.html", "./insights.js", "./manifest.webmanifest", "./maskable-512.png", "./motion.js", "./moyu-LICENSE.txt", "./moyu.js", "./offline.js", "./phases.js", "./practice.js", "./quick.js", "./reconstruct.js", "./routes.js", "./shell12.html", "./solver.js", "./stats-worker.js", "./storage.js", "./styles.css", "./timer.js", "./tracking.js", "./trainer.js", "./ux.js", "./validation.js", "./vendor/LICENSE", "./vendor/ble.js", "./view.js"]
+const version='twistlab-124auto01',assets=["./", "./app.js", "./audit.js", "./cfop.js", "./cloud.js", "./config.js", "./core.js", "./data.js", "./drill12.js", "./free.js", "./goals.js", "./history.js", "./icon-192.png", "./icon-512.png", "./index.html", "./insights.js", "./manifest.webmanifest", "./maskable-512.png", "./motion.js", "./moyu-LICENSE.txt", "./moyu.js", "./offline.js", "./phases.js", "./practice.js", "./quick.js", "./reconstruct.js", "./routes.js", "./shell12.html", "./solver.js", "./stats-worker.js", "./storage.js", "./styles.css", "./timer.js", "./tracking.js", "./trainer.js", "./ux.js", "./validation.js", "./vendor/LICENSE", "./vendor/ble.js", "./view.js"]
 const paths=new Set(assets.map(f=>new URL(f,self.registration.scope).href))
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(version)
@@ -6,10 +6,10 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
  // Both entry points must come from the same release, even if the CDN still has the old root.
  const shell=await c.match('./shell12.html')
  if(!(await shell.clone().text()).includes('src="cloud.js"'))throw Error('Incomplete shell')
- const expected={'shell12.html':'操作說明 · V12.3','app.js':'魔方訓練室 V12.3','trainer.js':'function bottomMenu123','free.js':'fixedScr123.map(localMove122)','drill12.js':'stageBottom','motion.js':'page===2||page===7','offline.js':'V12.3 離線','cloud.js':'V12.3 ·'}
+ const expected={'timer.js':'function advance124','phases.js':'advance124()','ux.js':'free124=false','shell12.html':'操作說明 · V12.4','app.js':'魔方訓練室 V12.4','trainer.js':'function bottomMenu123','free.js':'fixedScr123.map(localMove122)','drill12.js':'stageBottom','motion.js':'!training&&free124','offline.js':'V12.4 離線','cloud.js':'V12.4 ·'}
  for(const [file,token] of Object.entries(expected)){
   const res=await c.match('./'+file)
-  if(!res||!(await res.text()).includes(token))throw Error('Incomplete V12.3: '+file)
+  if(!res||!(await res.text()).includes(token))throw Error('Incomplete V12.4: '+file)
  }
  await c.put('./',shell.clone())
  await c.put('./index.html',shell)

@@ -96,10 +96,11 @@ function solveTurn(m,blue=false){
   return
  }
  finished=true;start=null;syncWake();stamp(t);updateAction()
- let r={t,steps:[...steps],scr:[...scr],date:Date.now(),group,mode,penalty:''}
+ let r={t,steps:[...steps],scr:free124?freeLine124.slice():scr.slice(),date:Date.now(),group,mode,penalty:''}
  if(blue)Object.assign(r,endMotion());Object.assign(r,detect(r))
  $('#status').textContent='完成 · '+steps.length+' 步'
  $('#hint').textContent=r.color==null?'底色不明，可至歷史成績指定':paintNames[r.color]+'底 · '+advice(r)
  if(r.times)dur(r).forEach((ms,i)=>$('#s'+i).textContent=fmt(ms))
  addSolve(r)
+ advance124()
 }

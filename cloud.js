@@ -42,7 +42,7 @@ async function prepareAccount(){
   accountId=data.session?.user.id||'';email12=data.session?.user.email||''
   phase='PREFS'
   if(accountId){group=+prefs12.sessionNo||1;refreshSettings();try{tiles=JSON.parse(prefs12.twistDraft||'null')||emptyTiles()}catch{tiles=emptyTiles()}}
- }catch(e){loadingAuth='V12.3 · '+phase+' · '+({SDK:'登入元件無法啟動，請使用最新版 Chrome 開啟網站。',INIT:'無法初始化登入，請確認瀏覽器允許網站儲存資料。',SESSION:'無法讀取登入狀態，請確認網路連線，再用原本的瀏覽器重試。',PREFS:'無法讀取帳號設定，請先備份成績。'})[phase]
+ }catch(e){loadingAuth='V12.4 · '+phase+' · '+({SDK:'登入元件無法啟動，請使用最新版 Chrome 開啟網站。',INIT:'無法初始化登入，請確認瀏覽器允許網站儲存資料。',SESSION:'無法讀取登入狀態，請確認網路連線，再用原本的瀏覽器重試。',PREFS:'無法讀取帳號設定，請先備份成績。'})[phase]
   client12=null;accountId='';email12=''}
 }
 function cloudStart(){
@@ -72,7 +72,7 @@ function accountPane(){
   return
  }
  if(!accountId){
-  box.innerHTML+='<p>V12.3 · 登入後使用獨立資料庫，訪客成績會保留，可於登入後匯入。</p><button class="primary" id="google12">使用 Google 登入</button><form class="stack"><input autocomplete="email" type="email" placeholder="Email" required><input type="password" autocomplete="current-password" minlength="8" placeholder="密碼（至少 8 碼）" required><div class="wrap"><button>登入</button><button value="signup">註冊</button><button type="button" id="reset12">忘記密碼</button></div></form><small role="status"></small>'
+  box.innerHTML+='<p>V12.4 · 登入後使用獨立資料庫，訪客成績會保留，可於登入後匯入。</p><button class="primary" id="google12">使用 Google 登入</button><form class="stack"><input autocomplete="email" type="email" placeholder="Email" required><input type="password" autocomplete="current-password" minlength="8" placeholder="密碼（至少 8 碼）" required><div class="wrap"><button>登入</button><button value="signup">註冊</button><button type="button" id="reset12">忘記密碼</button></div></form><small role="status"></small>'
   const [email,password]=box.querySelectorAll('input')
   const handle=async (fn,msg)=>{
    const el=box.querySelector('[role=status]');el.textContent='處理中…'

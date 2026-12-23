@@ -51,11 +51,13 @@ function purePage(){reloadPads();
 function setPad(f){four=f;prefs12.pad=f?4:1;go(0)}
 const activePure=()=>!page&&mode===3&&!!$('#dial')
 function startInspection(){
+ if(free124&&!confirmed124)return toast("請先確認打亂完成")
  if(inspAt!=null||start!=null||held.size)return
  inspAt=performance.now();warned=0;lastResult=null;renderPure()
 }
 const full=()=>new Set(held.values()).size===(four?4:1)
 function press(id,n){
+ if(free124&&!confirmed124)return toast("請先確認打亂完成")
  if(blocked||held.has(id))return
  if(inspect&&inspAt==null&&start==null){startInspection();blocked=true;held.set(id,n);return}
  held.set(id,n)
@@ -82,14 +84,16 @@ function releasePad(id){
 function recordTime(t,input){
  let inspection=inspAt==null?null:Math.floor(runOrigin-inspAt)
  inspAt=null;syncWake()
- let r={t:Math.floor(t),scr:[...scr],date:Date.now(),mode:3,group,input,inspection,penalty:inspection>=17000?'DNF':inspection>=15000?'+2':''}
+ let r={t:Math.floor(t),scr:free124?[]:[...scr],...(free124?{scrText:'自由打亂'}:{}),date:Date.now(),mode:3,group,input,inspection,penalty:inspection>=17000?'DNF':inspection>=15000?'+2':''}
  lastResult=r
+ if(free124){confirmed124=false;refreshBar124()}
  addSolve(r).then(ok=>{if(ok&&activePure()&&lastResult===r&&start==null){
-  scramble();$('.scr').outerHTML=bar();recentPure()
+  if(!free124){scramble();refreshBar124()}recentPure()
  }})
  renderPure()
 }
 function manualInput(){
+ if(free124&&!confirmed124)return toast("請先確認打亂完成")
  if(start!=null||inspAt!=null)return
  let s=prompt('輸入秒數或分:秒，例如 12.345 或 1:03.45')?.trim()
  if(!s)return
@@ -109,7 +113,7 @@ function renderPure(){
  d.textContent=running?clockText(now-start):observing?(elapsed>=17000?'DNF':elapsed>=15000?'+2':Math.ceil(15-elapsed/1000)):lastResult?resultText(lastResult):clockText(0)
  if(timerWide)d.style.setProperty('--digitSize',(146/Math.max(7,d.textContent.length))+'vw')
  d.style.color=readyPad?'#008566':armedAt!=null||observing&&elapsed>=15000?'#ca413a':''
- el.textContent=running?(four?'四區同時按下停錶':'按空白鍵或點時間停錶'):readyPad?'已就緒，放開起跑':inspect&&!observing?'按空白鍵或點「開始觀察」':(four?'四區同時按住，變綠後放開 · '+new Set(held.values()).size+'/4':'按住空白鍵或時間，變綠後放開')
+ el.textContent=free124&&!confirmed124?'自由打亂後，先按「確認打亂完成」':running?(four?'四區同時按下停錶':'按空白鍵或點時間停錶'):readyPad?'已就緒，放開起跑':inspect&&!observing?'按空白鍵或點「開始觀察」':(four?'四區同時按住，變綠後放開 · '+new Set(held.values()).size+'/4':'按住空白鍵或時間，變綠後放開')
  if(observing&&elapsed>=8000){
   let n=elapsed>=12000?12:8
   if(n>warned){warned=n;try{let u=new SpeechSynthesisUtterance(n+' 秒');u.lang='zh-TW';speechSynthesis.speak(u)}catch{}}
@@ -269,7 +273,7 @@ function editPads(){
 let timerWide=false,nativeWide=false
 function abortFullRun(){
  if(!timerWide)return go(0)
- start=null;resetPure();renderPure()
+ start=null;resetPure();confirmed124=false;refreshBar124();renderPure()
 }
 function wideLayout(on){
  timerWide=on
@@ -305,4 +309,64 @@ document.addEventListener('fullscreenchange',()=>{
 })
 function releaseCancelled(){
  held.clear();armedAt=null;blocked=false;renderPure()
+}
+
+// Free setup never replaces the guided queue. Store its actual moves for replay only.
+let free124=false,confirmed124=false,freeLine124=[]
+function refreshBar124(){ $('.scr').outerHTML=bar() }
+function freeBar124(){
+ const pure=mode===3
+ return '<div class="card scr free124"><b>自由打亂</b><button onclick="toggleFree124(false)">指定打亂</button>'+
+ (pure?'<button class="on confirm124" onclick="confirmFree124()">'+(confirmed124?'繼續打亂':'確認打亂完成')+'</button>':'<small>自行轉動魔方，確認後轉第一步開始計時。</small>')+'</div>'
+}
+function toggleFree124(on){
+ if(!canSwap())return toast('請先結束本次計時或觀察')
+ free124=on;confirmed124=false
+ if(timerWide){refreshBar124();renderPure()}else go(0)
+}
+function setupFree124(){
+ resetGuide();ready=false;confirmed124=false
+ state=logical=bt?physical:sol
+ freeLine124=bt?returnPath.slice():[]
+ freeStatus124()
+}
+function freeStatus124(){
+ $('#status').textContent=confirmed124?'已確認 · 轉第一步開始計時':isSolved12(logical)?'請開始自由打亂':'打亂中 · 完成後按確認'
+ $('#status').style.color='var(--green)'
+}
+function confirmFree124(){
+ if(!free124||!canSwap())return
+ if(mode!==3&&!confirmed124){
+  if(isSolved12(logical))return toast('請先打亂魔方')
+  if(!apply(sol,freeLine124).every((v,i)=>v===logical[i]))return toast('局面不同步，請先還原再打亂')
+  if(freeLine124.length>5000)return toast('打亂過長，請還原後再試')
+ }
+ confirmed124=!confirmed124
+ if(mode===3){refreshBar124();renderPure();return}
+ ready=confirmed124
+ freeStatus124();updateAction()
+}
+function collect124(m){
+ logical=move(logical,m)
+ if(isSolved12(logical))freeLine124=[]
+ else freeLine124.push(m)
+ turn(m,null,queue.length?25:55)
+ freeStatus124();updateAction()
+}
+function advance124(){
+ finished=false;steps=[];times=[];marks=[];resetGuide();ready=false
+ if(free124){
+  confirmed124=false;freeLine124=[]
+  freeStatus124()
+ }else{
+  scramble();refreshBar124()
+  if(bt){
+   ready=!scr.length
+   guideLabel()
+  }else{
+   flush();state=logical=apply(sol,scr);draw()
+   $('#status').textContent='下一組已就緒 · 轉第一步開始計時'
+  }
+ }
+ updateAction()
 }

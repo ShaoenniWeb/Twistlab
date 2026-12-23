@@ -13,7 +13,7 @@ else window.addEventListener('load',async()=>{
    }
    $('header>div').append(btn)
   }
-  navigator.serviceWorker.ready.then(()=>$('#offlineState').textContent='V12.3 離線資源已就緒，可從瀏覽器選單安裝或加入主畫面。')
+  navigator.serviceWorker.ready.then(()=>$('#offlineState').textContent='V12.4 離線資源已就緒，可從瀏覽器選單安裝或加入主畫面。')
   offer(reg.waiting)
   const watch=w=>{if(!w)return;const check=()=>{if(w.state==='installed')offer(w)};w.addEventListener('statechange',check);check()}
   reg.onupdatefound=()=>watch(reg.installing)

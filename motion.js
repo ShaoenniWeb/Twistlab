@@ -127,7 +127,8 @@ function registerCube(device){
   if(isSolved12(physical))returnPath=[]
   else if(returnPath.at(-1)===inv(m))returnPath.pop()
   else returnPath.push(m)
-  if(!wireActive()||finished||training?.done)return
+  if(!wireActive()||training?.done)return
+  if(!training&&free124)return inputMove(m,true)
   if(training&&(page===2||page===7))m=localMove122(m)
   if(syncLost){
    state=logical=training&&(page===2||page===7)?localState122(physical):physical;draw()

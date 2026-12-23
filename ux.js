@@ -13,6 +13,7 @@ function initQueue(){
  scramble()
 }
 function pushScr(a){
+ free124=false
  queue11.splice(++cursor11,0,a.slice())
  if(queue11.length>200){if(cursor11>1){queue11.shift();cursor11--}else queue11.pop()}
  saveQueue()
