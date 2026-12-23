@@ -174,10 +174,10 @@ function topDiagram(s){
  let g=c.getContext('2d')
  function box(x,y,w,h,r,col){g.fillStyle=col;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
  box(33,33,254,254,25,'#383e41')
- for(let i=0;i<9;i++)box(36+84*(i%3),36+84*Math.floor(i/3),80,80,19,s[i]===0?'#fcfdff':colors[s[i]])
+ for(let i=0;i<9;i++)box(36+84*(i%3),36+84*Math.floor(i/3),80,80,19,faceColor122(s[i]))
  ;[[47,46,45],[11,10,9],[18,19,20],[36,37,38]].forEach((side,d)=>side.forEach((k,i)=>{
   let t=37+84*i
-  box([t,293,t,5][d],[5,t,293,t][d],d%2?22:78,d%2?78:22,10,s[k]===0?'#fcfdff':colors[s[k]])
+  box([t,293,t,5][d],[5,t,293,t][d],d%2?22:78,d%2?78:22,10,faceColor122(s[k]))
  }))
  c.setAttribute('aria-label',kind+' 頂面與四側辨識圖')
  return c

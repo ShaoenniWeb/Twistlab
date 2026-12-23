@@ -157,7 +157,7 @@ function newDrill(single=false){
  training={n,setup,single,line:[],reference:reverse(parse(u)).concat(parseFormula(catalog(n)[prefs(caseKey(n)).selected]).map(m=>rotateAlg(m,angle12))),origin:null,done:false,pool:a,previous:scr}
  state=logical=apply(sol,setup)
  let recognition=quizMode==='辨識',hands=quizMode==='實體計時',wire=quizMode==='藍牙'
- main.innerHTML=`<div class="grid">${stage('Trainer · '+kind)}<section class="card stack"><div class="row"><h2>${quizMode}練習</h2><button onclick="go(2)">回公式庫</button></div>
+ main.innerHTML=`<div class="grid">${stage('Trainer · '+kind)}<section class="card stack"><div class="row"><h2>${quizMode}練習</h2><button onclick="go(2)">回公式庫</button></div><b>${holdText122()}</b>
  ${recognition?'<p>辨識情況，選擇對應的站內編號。</p>':'<code id="drillScr">'+setup.join(' ')+'</code>'}
  <div id="drillTime" class="digits">0.00</div><div id="drillControls" class="wrap">
  ${recognition?[...answers].sort((a,b)=>a-b).map(i=>`<button onclick="finishDrill(${i}===training.n)">${kind} ${i+1}${kind==='EO'?' · '+eoShapes[i]:''}</button>`).join(''):hands?'<button class="primary wide" onclick="manualDrill(this)">開始／停止 · Space</button>':wire?gyroBar():'<small>滑動貼紙或按鍵轉動，完成目標自動停錶。</small>'}</div><div id="drillHint"></div>${recognition?'':'<button onclick="finishDrill(false)" id="giveUp">放棄並看轉法</button>'}<button onclick="nextDrill()">換題</button></section></div>`
@@ -190,9 +190,33 @@ function finishDrill(ok){
  let t=tr.time=tr.elapsed??(tr.origin==null?0:performance.now()-tr.origin)
  $('#drillTime').textContent=clockText(t)
  $('#giveUp')?.remove()
- const r={id:unique(),date:Date.now(),t,key:tr.key||caseKey(tr.n),type:quizMode,ok,setup:tr.setup,line:tr.line,reference:tr.reference}
+ const r={id:unique(),date:Date.now(),t,bottom:special==null?hold122()[3]:3,key:tr.key||caseKey(tr.n),type:quizMode,ok,setup:tr.setup,line:tr.line,reference:tr.reference}
  if(bt){const {gyro,...motion}=endMotion();Object.assign(r,motion)}
  $('#drillControls').innerHTML=`<b>${ok?'完成':'再試一次'} · ${special!=null?drills12[special][1]:kind+' '+(tr.n+1)}</b><button class="on" onclick="nextDrill()">下一題</button>`
  drillReport(tr)
  change(s=>s('trainer').put(r,r.id),()=>{drills.unshift(r);if(training===tr&&special==null)$('#drillHint').insertAdjacentHTML('afterend',practiceStats([tr.n]))})
+}
+
+// Local URFDLB to physical URFDLB, indexed by bottom colour
+const holds122=[[3,4,2,0,1,5],[4,0,2,1,3,5],[5,1,0,2,4,3],[0,1,2,3,4,5],[1,3,2,4,0,5],[2,4,0,5,1,3]]
+let bottom122=Number(prefs12.formulaBottom??3)
+function hold122(){return holds122[bottom122]||holds122[3]}
+function faceColor122(v){return colors[page===2?(hold122()[v]??v):v]}
+function holdText122(){
+ const h=hold122()
+ return paintNames[h[0]]+'頂 · '+paintNames[h[2]]+'前 · '+paintNames[h[3]]+'底'
+}
+function holdSelector122(){
+ return '<label class="row wrap">練習底色 <select onchange="bottom122=+this.value;prefs12.formulaBottom=this.value;library();mount()">'+holds122.map((h,i)=>'<option value="'+i+'" '+(hold122()===h?'selected':'')+'>'+paintNames[i]+'底</option>').join('')+'</select><small>'+holdText122()+'</small></label>'
+}
+function lesson122(t){return t.replace(/[白黃]/g,c=>paintNames[hold122()[c==='白'?0:3]])}
+function localMove122(m){return faces[hold122().indexOf(faces.indexOf(m[0]))]+m.slice(1)}
+function localState122(s){
+ const h=hold122()
+ if(h===holds122[3])return s
+ const transform=v=>A.map(i=>v[0]*V[h[1]][i]+v[1]*V[h[0]][i]+v[2]*V[h[2]][i])
+ return S.map(({p,n})=>{
+  const a=transform(p)+'',b=transform(n)+''
+  return h.indexOf(s[S.findIndex(t=>t.p+''===a&&t.n+''===b)])
+ })
 }

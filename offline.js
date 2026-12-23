@@ -4,7 +4,7 @@ else window.addEventListener('load',async()=>{
   const reg=await navigator.serviceWorker.register('./sw.js')
   const offer=w=>{
    if(!w||!navigator.serviceWorker.controller||$('#updateApp'))return
-   let btn=document.createElement('button');btn.id='updateApp';btn.textContent='更新 V12'
+   let btn=document.createElement('button');btn.id='updateApp';btn.textContent='更新 V12.2'
    btn.onclick=()=>{
     if(start!=null||inspAt!=null||training||held.size||bt)return toast('請先結束練習及連線')
     if(!confirm('套用新版本並重新整理？'))return

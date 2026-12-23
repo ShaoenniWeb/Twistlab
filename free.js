@@ -1,6 +1,7 @@
 const faceLabels=['頂','右','前','底','左','後'],topColors=[5,0,0,2,0,0],scanOrder=[2,1,5,4,0,3]
 let tiles=JSON.parse(prefs12.twistDraft||'null')||emptyTiles(),selectedFace=2,ink=0,scanUndo=[]
 function emptyTiles(){return sol.map((f,i)=>i%9==4?f:6)}
+if(!Array.isArray(tiles)||tiles.length!==54||tiles.some(v=>!Number.isInteger(v)||v<0||v>6))tiles=emptyTiles()
 let scanScr=[],routeWorkers=[]
 function leaveScan(){scanUndo=[];routeWorkers.forEach(w=>w.terminate());routeWorkers=[]}
 function scanPage(){
@@ -9,7 +10,7 @@ function scanPage(){
  <div class="card stack boxScan"><div id="faceTabs" class="six"></div><div class="row"><b id="faceTitle"></b><button onclick="rotateTiles()">順時針 90°</button></div>
  <div class="tileEditor"><div id="nine"></div><div id="paints"></div></div>
  <div class="wrap"><button onclick="replaceFace(Array(9).fill(selectedFace))">填滿中心色</button><button onclick="replaceFace(Array(9).fill(6))">清空單面</button><button id="undoPaint" onclick="undoPaint()">上一步</button><button class="on grow" onclick="faceTo(scanOrder[(scanOrder.indexOf(selectedFace)+1)%6])">下一面</button></div>
- <small id="paintStatus"></small><button id="buildScan" class="primary" onclick="buildScan()">驗證並分析</button></div>
+ <small id="paintStatus"></small><button id="buildScan" class="primary" onclick="runScan122()">驗證並分析</button></div>
  <div class="card"><h2>六面展開圖</h2><p>白頂、綠前、紅右。填頂面時讓藍色中心在上方，填底面時讓綠色中心在上方。其餘四面都讓白色中心在上方。轉動整顆魔方換面，期間不要轉層。</p><div id="net"></div></div></div>`
  paintUI()
 }
@@ -36,15 +37,26 @@ function paintUI(){
  $('#paintStatus').textContent=scanOrder.filter(i=>!area(i).includes(6)).length+'/6 面已填完 · 選顏色後點格子修改。'
  $('#buildScan').disabled=false
 }
-function buildScan(){
+function runScan122(){
  let note=$('#paintStatus'),problem
- try{problem=validateColors(tiles)}catch{problem='有無法辨識的角塊或邊塊，請檢查方向和填色。'}
- if(problem){note.textContent=problem;toast('請檢查填色');return}
- $('#buildScan').disabled=true;note.textContent='檢查通過，正在重建魔方…'
- let w=worker=new Worker('reconstruct.js')
- function fail(t){note.textContent=t;$('#buildScan').disabled=false;w.terminate()}
- w.onerror=()=>fail('無法載入重建工具。請重新整理後重試。')
+ if(tiles.includes(6)){note.textContent='還有 '+tiles.filter(v=>v===6).length+' 格未填色。';return}
+ const counts=V.map((_,i)=>tiles.filter(v=>v===i).length)
+ if(counts.some(n=>n!==9)){note.textContent=counts.map((n,i)=>n===9?'':paintNames[i]+'色 '+n+' 格').filter(Boolean).join('、')+'。每色應有 9 格。';return}
+ if(V.some((_,i)=>tiles[i*9+4]!==i)){note.textContent='中心色異常，請清空六面重新填寫。';return}
+ $('#buildScan').disabled=true;note.textContent='正在驗證六面方向與貼紙…'
+ let w
+ function fail(t){note.textContent=t;$('#buildScan').disabled=false;w?.terminate();worker=null}
+ try{w=worker=new Worker('reconstruct.js')}catch{return fail('瀏覽器無法啟動求解器，請從 HTTPS 網站開啟。')}
+ w.onerror=()=>fail('無法載入求解器，請確認已上傳 reconstruct.js 並更新網站。')
  w.onmessage=({data})=>{
+ if(worker!==w)return
+ if(data.fix){
+  const label=data.fix.angles.map((k,i)=>k?faceLabels[i]+'面順時針 '+90*k+'°':'').filter(Boolean).join('、')
+  fail('找到一組可行方向，請對照實體中心色確認。'+label)
+  const btn=document.createElement('button');btn.textContent='套用旋轉並分析'
+  btn.onclick=()=>{replaceTiles(data.fix.tiles);runScan122()}
+  note.append(btn);return
+ }
  if(data.problem)return fail(data.problem)
  scanScr=data.scr
  if(scr.length<scanScr.length&&apply(sol,scr).every((v,i)=>v===tiles[i]))scanScr=scr.slice()

@@ -73,7 +73,7 @@ async function togglePoseBackup(){
  }catch{toast('請連網下載本機副本後再試')}
 }
 function editPanel(r){
- return `<div class="editPane stack"><div class="wrap"><b>${resultText(r)} s</b>${['','+2','DNF'].map(p=>`<button class="${(r.penalty||'')===p?'on':''}" onclick="editSolve({penalty:'${p}'})">${p||'OK'}</button>`).join('')}<button onclick="picked=new Set([selectedSolve.id]);manage()">搬移</button><button onclick="sharePNG(selectedSolve)">分享圖卡</button><button onclick="editSolve({favorite:!selectedSolve.favorite})">${r.favorite?'★ 已收藏':'☆ 收藏'}</button>${accountId&&(r.hasGyro||r.cloudGyro)?'<button onclick="togglePoseBackup()">'+(r.hidePose?'恢復姿態同步':'移除雲端姿態')+'</button>':''}</div>
+ return `<div class="editPane stack"><div class="wrap"><b>${resultText(r)} s</b>${['','+2','DNF'].map(p=>`<button class="${(r.penalty||'')===p?'on':''}" onclick="editSolve({penalty:'${p}'})">${p||'OK'}</button>`).join('')}<button onclick="picked=new Set([selectedSolve.id]);manage()">搬移</button><button onclick="editSolve({favorite:!selectedSolve.favorite})">${r.favorite?'★ 已收藏':'☆ 收藏'}</button>${accountId&&(r.hasGyro||r.cloudGyro)?'<button onclick="togglePoseBackup()">'+(r.hidePose?'恢復姿態同步':'移除雲端姿態')+'</button>':''}</div>
  <div class="wrap"><input id="memo" class="grow" maxlength="2000" placeholder="加入備註" value="${esc(r.note)}"><button onclick="editSolve({})">儲存備註</button></div>
  ${r.mode!==3&&r.verified?`<label>Cross 底色 <select onchange="recolor(this.value)"><option value="">自動判斷</option>${V.map((_,i)=>`<option value="${i}" ${r.confidence==='manual'&&r.color===i?'selected':''}>${paintNames[i]}</option>`).join('')}</select>　${r.color==null?'底色不明':paintNames[r.color]+'底 · '+({high:'高信心',medium:'推測',manual:'手動指定'})[r.confidence]}</label>`:''}</div>`
 }
@@ -111,7 +111,6 @@ function drawStats(box){
  }).join('')
  box.innerHTML=`<div class="kpis">${reportMetric('平均',statClock(mean))}${reportMetric('STDEV',statClock(sd))}${reportMetric('DNF',share(shown.length-n,shown.length))}${reportMetric('+2',share(shown.filter(r=>r.penalty==='+2').length,shown.length))}</div>
  <div class="scrollStats"><table><tr><th>項目</th><th>Current</th><th>Best</th></tr>${lines.map(l=>`<tr><th>${lineName(l)}</th><td>${statClock(l.current)}</td><td>${statClock(l.best)}</td></tr>`).join('')}</table></div><small>以篩選結果計算，AoN 頭尾各去除 5%（進位）。平均與母體標準差排除 DNF。</small>
- <button class="on mt" onclick="sharePNG()">分享統計卡片</button>
  ${n?`<h3>時間分布 · 秒／次</h3>${hist}<small>每格 ${step/1000} 秒 · 中位數 ${statClock((good[(n-1)>>1]+good[n>>1])/2)} 秒</small><div class="wrap mt">${[10,15,20].map(x=>'Sub '+x+'　'+share(good.filter(t=>t<x*1000).length,shown.length)).join('　')}</div>
  <h3>成績趨勢 <select onchange="trendLine(+this.value)">${lines.map((l,i)=>`<option value="${i}">${lineName(l)}</option>`).join('')}</select></h3><div id="trend"></div>`:''}
  ${shown.some(r=>r.times)?`<h3>CFOP 趨勢 <select onchange="phasePlot(this.value)"><option>秒數</option><option>占比</option><option>步數</option><option>TPS</option></select></h3><div class="wrap">${names.map((x,i)=>`<b style="color:${tone[i]}">● ${x}</b>`).join('')}</div><div id="phasePlot"></div>
@@ -133,15 +132,4 @@ function phasePlot(type){
   let y=179
   return row.map((x,j)=>{let h=150*x/max;y-=h;return `<rect x="${48+i*w}" y="${y}" width="${w*.85}" height="${h}" fill="${tone[j]}"><title>${names[j]} · ${x.toFixed(2)}</title></rect>`}).join('')
  }).join('')+`<text x="40" y="20">${max.toFixed(1)}</text><text x="60" y="204">較早</text><text x="590" y="204">最近</text>`)+'<small>最近 '+a.length+' 筆有效分段 · 不含判罰時間</small>'
-}
-function sharePNG(r){
- let c=document.createElement('canvas');c.width=1080;c.height=1080
- let g=c.getContext('2d')
- const draw=(text,y,size,col='#fff')=>{g.font='bold '+size+'px system-ui';g.fillStyle=col;g.fillText(text,80,y,920)}
- g.fillStyle='#102e36';g.fillRect(0,0,1080,1080)
- draw('Twistlab   /   3 × 3',135,52,'#46ecb5')
- draw(r?recordLabel(r)+'   '+(r.date?new Date(r.date).toLocaleDateString():''):'統計   ·   '+shown.length+' 次',255,46)
- draw(r?resultText(r):statClock(statsResult.lines[0].best),470,175,'#46ecb5')
- let lines=r?r.times?names.map((x,i)=>x+'    '+fmt(dur(r)[i])+' s    '+(r.cuts[i]-(r.cuts[i-1]||0))+' 步').concat([paintNames[r.color]+'底   '+r.steps.length+' 步   '+asRate(r.steps.length,r.t)+' TPS']):['原始時間  '+fmt(r.t)+' s',r.penalty||'OK']:['PB   /   Best averages',...statsResult.lines.slice(2,6).map(l=>lineName(l)+'     '+statClock(l.best))]
- lines.forEach((x,i)=>draw(x,595+i*90,49));c.toBlob(b=>{if(b)downloadBlob(b,'Twistlab.png')})
 }

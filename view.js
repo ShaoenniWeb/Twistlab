@@ -89,7 +89,7 @@ function paint(c,s,mini=false){
  planes.sort((a,b)=>a.z-b.z).forEach(({i,N,corners,center})=>{
  let border=corners(.501),rad=size*.092*Math.min(1,Math.max(.08,N[2]*1.7))
  poly(border,rad,'#13212b',mini?.5:1.5)
- let color=colors[s[i]]
+ let color=faceColor122(s[i])
 
  let sticker=corners(mini?.455:.448);poly(sticker,rad,color)
  if(!mini){g.save();g.clip();let shine=g.createLinearGradient(0,center[1]-size*.65,0,center[1]+size*.55);shine.addColorStop(0,'#ffffff39');shine.addColorStop(.55,'#ffffff00');shine.addColorStop(1,'#10294118');g.fillStyle=shine;g.fill();g.strokeStyle='#ffffff45';g.lineWidth=size*.044;g.stroke();g.restore()

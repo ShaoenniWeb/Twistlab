@@ -20,3 +20,34 @@ function makeScramble(s){
  if(apply(sol,a).some((x,i)=>x!=s[i]))throw Error('重建驗證未通過，請重新核對六面。')
  return a
 }
+
+// Try only rigid face rotations. Never change the colours or guess between solutions.
+function fixFaces122(s){
+ const choices=V.map((_,f)=>{
+  let a=s.slice(f*9,f*9+9),all=[]
+  for(let k=0;k<4;k++){
+   if(!all.some(o=>o.a.join('')===a.join('')))all.push({a,k})
+   a=[6,3,0,7,4,1,8,5,2].map(i=>a[i])
+  }
+  return all
+ })
+ const partners=edges.map(j=>[j,mate(j)]).filter(([j,k])=>j<k)
+ let found=[],t=[],angles=[]
+ function visit(i){
+  if(found.length>1)return
+  if(i===6){
+   const seen=new Set()
+   for(const [j,k] of partners){
+    if(k<j)continue
+    const a=t[j],b=t[k],pair=Math.min(a,b)*6+Math.max(a,b)
+    if(a%3===b%3||seen.has(pair))return
+    seen.add(pair)
+   }
+   try{if(!validateColors(t))found.push({tiles:t.slice(),angles:angles.slice()})}catch{}
+   return
+  }
+  for(const o of choices[i]){angles[i]=o.k;t.splice(i*9,9,...o.a);visit(i+1)}
+ }
+ visit(0)
+ return found
+}

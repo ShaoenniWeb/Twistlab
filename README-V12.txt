@@ -1,3 +1,7 @@
+Twistlab V12.2 ｜ Supabase 版
+從 V12.1 更新時先匯出 JSON 備份，解壓縮後將網站完整覆蓋到原網站發布目錄，保留 vendor。無須重跑 SQL。若已自行修改 config.js，請保留你的設定。
+填色固定白頂綠前。若各面填寫方向不同，唯一可行的修正會列在驗證結果，確認後按「套用旋轉並分析」。多解時請依畫面核對上方中心色。
+公式庫可選六種練習底色，預設黃底。陀螺儀校正時仍請白頂綠前，再轉為練習指定的持方。
 Twistlab V12 ｜ 安裝、練習與同步
 
 一、直接使用
@@ -12,7 +16,7 @@ Twistlab V12 ｜ 安裝、練習與同步
 同一分頁內切換功能會保留連線。重新整理、切到背景、訊號中斷或裝置關機可能需要重連。若掉步請先還原並重新同步。姿態重播需裝置實際傳送姿態資料，轉體判斷為估算。不同韌體可能需要實機調整。
 
 三、Supabase 已填入公開設定
-本版已設定專案 ilbetqnhfmlvwftrcctj。若已部署原版 V12，只需要替換 config.js。已執行 setup/setup.sql 則不必重新執行。
+本版已設定專案 ilbetqnhfmlvwftrcctj。已執行 setup/setup.sql 則不必重新執行。
 在 Supabase 的 Authentication → URL Configuration，將 Site URL 設為下方網址，並在 Redirect URLs 加入同一網址，保留原本需要的其他網址。
 https://shaoenniweb.github.io/Twistlab/
 使用上方網址開啟，請勿加上 index.html。確認已啟用 Email 登入，使用同一瀏覽器開啟驗證信。Google 登入須另設定 OAuth。
